@@ -42,7 +42,7 @@ Only write what the person said or what their document says.
 
 ## At the same time
 
-A decision means **one of these**. When the person says several happen at once ("finance and the lawyer both check it"), that is **all of these**: write them as ways that start together, and mark the box that waits for all of them (see the format). Never write "at the same time" on two ordinary lines. If it is unclear whether the work waits for all or for the first one, ask.
+A decision means **one of these**. When the person says several happen at once ("finance and the lawyer both check it"), that is **all of these**: write them as ways that start together, and mark the box that waits for all of them (see the format). Never write "at the same time" on two ordinary lines. Use this only when they said it. Two things named one after the other, even by different people, are steps in that order; if it matters, ask. If it is unclear whether the work waits for all or for the first one, ask.
 
 ## Stages
 
