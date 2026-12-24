@@ -67,7 +67,8 @@ One JSON object. Write the texts in the person's language. Leave out every field
 
 - `timeLimit` and `mayAsk` look like a number and a yes/no but are texts: `"2 ngày"`, `"Hỏi kế toán khi chưa rõ mã chi phí"`.
 - `id`: short, letters without accents, digits, `-`, `_`. Readers never see ids; never write one inside a visible text.
-- `role` and `decider`: the `id` of a role.
+- `role` and `decider`: the `id` of a role. When several do it or decide **together**, a list: `"decider": ["chu", "ketoan"]`. Every one of them is named; do not put the second person in the description. A stage's `lead` is one id.
+- Someone outside the team who does or decides something (a customer, an owner, an authority) is a role too: add them to `roles` and name them.
 - `needsPerson: true`: the work stops here until a person acts, such as a signature or a customer's reply. It is highlighted. A decision is highlighted when it has a `decider`; give it one whenever the person said who decides, and leave it out for an automatic check or when it is not known.
 - `mayAsk`: a sentence saying whom someone may ask during this step, and when. It shows a small mark.
 - `stage`: the same words on each step or decision of one phase. The page draws a frame around them.

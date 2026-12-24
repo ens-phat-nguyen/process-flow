@@ -149,9 +149,20 @@ export function check(data) {
     text(r, 'name', path, true);
     text(r, 'about', path, false);
   }
-  const role = (obj, key, path) => {
+  // One role, or, where several people do it or decide together, a list of them.
+  const role = (obj, key, path, several) => {
     const v = obj[key];
-    if (v !== undefined && v !== '' && !roles.has(v)) add(`${path}.${key}`, `"${v}" is not the id of a role. Use one of: ${[...roles].join(', ') || '(none yet)'}, add the role to "roles", or leave "${key}" out.`);
+    if (v === undefined || v === '') return;
+    const one = (id, at) => {
+      if (typeof id !== 'string') add(at, 'must be the id of a role, in quotes' + (several ? ', or a list of ids.' : '.'));
+      else if (!roles.has(id)) add(at, `"${id}" is not the id of a role. Use one of: ${[...roles].join(', ') || '(none yet)'}, add the role to "roles", or leave "${key}" out.`);
+    };
+    if (!several || !Array.isArray(v)) return one(v, `${path}.${key}`);
+    if (!v.length) add(`${path}.${key}`, `is an empty list. Name the role, or leave "${key}" out.`);
+    v.forEach((id, i) => {
+      one(id, `${path}.${key}[${i}]`);
+      if (typeof id === 'string' && v.indexOf(id) < i) add(`${path}.${key}[${i}]`, `"${id}" is named twice.`);
+    });
   };
 
   const items = new Map();
@@ -189,11 +200,11 @@ export function check(data) {
         else x[key].forEach((v, i) => text({ [i]: v }, i, `${path}.${key}`, true));
       }
       if (kind === 'steps') {
-        role(x, 'role', path);
+        role(x, 'role', path, true);
         if (x.needsPerson !== undefined && typeof x.needsPerson !== 'boolean') add(`${path}.needsPerson`, 'must be true or false.');
       }
       if (kind === 'decisions') {
-        role(x, 'decider', path);
+        role(x, 'decider', path, true);
         const outcomes = list(x, 'outcomes', `${path}.`);
         if (outcomes.length < 2) add(`${path}.outcomes`, `the decision "${name}" needs at least two outcomes, for example the yes way and the no way. Ask the person what happens otherwise.`);
         for (const [o, p] of outcomes) {

@@ -133,3 +133,65 @@ const tabs = {
   ],
 };
 writeFileSync(here + 'good-tabs.json', JSON.stringify(tabs, null, 1));
+
+// The hard shapes of a drawing. A way out that is written before the way on, with its end written first;
+// a stage off the normal path; a side branch two boxes long at the last decision of a stage; a way straight
+// back to the box above; and two people who decide together.
+const hall = {
+  version: 1,
+  lang,
+  title: 'Cho thuê hội trường',
+  roles: [{ id: 'le', name: 'Lễ tân' }, { id: 'ql', name: 'Quản lý nhà văn hoá' }, { id: 'kt', name: 'Kế toán' }, { id: 'kh', name: 'Người thuê' }],
+  starts: [{ id: 'hoi', name: 'Có người hỏi thuê hội trường' }],
+  steps: [
+    s('ghi', 'Ghi nhu cầu', 'le', 'Nhận yêu cầu'),
+    s('xem', 'Xem lịch trống', 'le', 'Nhận yêu cầu'),
+    s('bao', 'Gửi báo giá', 'le', 'Chốt hợp đồng'),
+    s('ky', 'Ký hợp đồng và đặt cọc', ['kh', 'ql'], 'Chốt hợp đồng', { needsPerson: true }),
+    s('chuanbi', 'Chuẩn bị phòng', 'le', 'Tổ chức'),
+    s('trao', 'Bàn giao hội trường', 'le', 'Tổ chức'),
+    s('lap', 'Lập biên bản hư hỏng', 'kt', 'Xử lý hư hỏng'),
+    s('thu', 'Thu tiền bồi thường', 'kt', 'Xử lý hư hỏng'),
+    s('tra', 'Trả tiền cọc', 'kt'),
+  ],
+  decisions: [
+    { id: 'trong', name: 'Ngày đó còn trống không?', decider: 'le', stage: 'Nhận yêu cầu', outcomes: [{ label: 'Hết chỗ', to: 'tuchoi' }, { label: 'Còn', to: 'bao' }] },
+    { id: 'gia', name: 'Người thuê đồng ý giá không?', decider: ['kh', 'ql'], stage: 'Chốt hợp đồng', outcomes: [{ label: 'Đồng ý', to: 'ky' }, { label: 'Xin giảm giá', to: 'giam' }] },
+    { id: 'giam', name: 'Có giảm giá được không?', decider: ['ql', 'kt'], stage: 'Chốt hợp đồng', outcomes: [{ label: 'Không', to: 'tuchoi' }, { label: 'Được', to: 'baolai' }] },
+    { id: 'hong', name: 'Có hư hỏng không?', decider: ['le', 'kt'], stage: 'Tổ chức', outcomes: [{ label: 'Không', to: 'tra' }, { label: 'Có', to: 'lap' }] },
+  ],
+  ends: [{ id: 'tuchoi', name: 'Không cho thuê' }, { id: 'xong', name: 'Đã trả cọc, xong việc' }],
+  connections: [{ from: 'hoi', to: 'ghi' }, { from: 'ghi', to: 'xem' }, { from: 'xem', to: 'trong' }, { from: 'bao', to: 'gia' }, { from: 'ky', to: 'chuanbi' }, { from: 'chuanbi', to: 'trao' }, { from: 'trao', to: 'hong' }, { from: 'lap', to: 'thu' }, { from: 'thu', to: 'tra' }, { from: 'tra', to: 'xong' }, { from: 'baolai', to: 'gia', loop: true, limit: 2 }],
+};
+hall.steps.push(s('baolai', 'Sửa lại báo giá', 'le', 'Chốt hợp đồng'));
+writeFileSync(here + 'good-hall.json', JSON.stringify(hall, null, 1));
+
+const dog = {
+  version: 1,
+  lang: 'en',
+  title: 'Adopting a dog from the shelter',
+  roles: [{ id: 'vol', name: 'Volunteer' }, { id: 'vet', name: 'Shelter vet' }, { id: 'lead', name: 'Shelter lead' }, { id: 'fam', name: 'Adopting family' }],
+  starts: [{ id: 'form', name: 'A family sends the adoption form' }],
+  steps: [
+    s('read', 'Read the form', 'vol', 'Screening'),
+    s('visit', 'Visit the home', ['vol', 'lead'], 'Screening'),
+    s('meet', 'Meet the dog', 'vol', 'Matching'),
+    s('trial', 'Take the dog home for a trial week', 'fam', 'Matching', { needsPerson: true }),
+    s('sign', 'Sign the adoption papers', ['fam', 'lead'], 'Handover'),
+    s('chip', 'Register the microchip', 'vet', 'Handover'),
+    s('back', 'Take the dog back and note why', 'vol', 'Return'),
+    s('rest', 'Give the dog a quiet week', 'vet', 'Return'),
+  ],
+  decisions: [
+    { id: 'ok', name: 'Is the home suitable?', decider: ['vol', 'lead'], stage: 'Screening', outcomes: [{ label: 'No', to: 'no' }, { label: 'Fix first', to: 'visit2' }, { label: 'Yes', to: 'meet' }] },
+    { id: 'well', name: 'Did the trial week go well?', decider: ['fam', 'vet'], stage: 'Matching', outcomes: [{ label: 'Yes', to: 'sign' }, { label: 'No', to: 'back' }] },
+  ],
+  ends: [{ id: 'no', name: 'The family is told no' }, { id: 'home', name: 'The dog has a home' }, { id: 'again', name: 'The dog waits for another family' }],
+  connections: [{ from: 'form', to: 'read' }, { from: 'read', to: 'visit' }, { from: 'visit', to: 'ok' }, { from: 'visit2', to: 'visit', loop: true, limit: 2 }, { from: 'meet', to: 'trial' }, { from: 'trial', to: 'well' }, { from: 'sign', to: 'chip' }, { from: 'chip', to: 'home' }, { from: 'back', to: 'rest' }, { from: 'rest', to: 'again' }],
+};
+dog.steps.push(s('visit2', 'Tell the family what to change', 'vol', 'Screening'));
+// A side step under its decision, with words on the way back up to it.
+dog.steps.push(s('askvet', 'Ask the vet to look at the trial notes again', undefined, 'Matching'));
+dog.decisions[1].outcomes.push({ label: 'Not sure yet', to: 'askvet' });
+dog.connections.push({ from: 'askvet', to: 'well', label: 'Look again', loop: true, limit: 2 });
+writeFileSync(here + 'good-adoption.json', JSON.stringify(dog, null, 1));

@@ -28,6 +28,7 @@ const bad = {
   'wrong-types': [(d) => ((d.version = '1'), (d.lang = 'fr'), (step(d, 'tin').inputs = 'x'), (step(d, 'loc').needsPerson = 'yes'), (d.decisions[0].outcomes[1].limit = 1.5)), /version: must be 1/],
   'no-ends': [(d) => (d.ends = []), /ends: is missing/],
   empty: [(d) => Object.keys(d).forEach((k) => delete d[k]), /lang: must be/],
+  'bad-deciders': [(d) => ((d.decisions[0].decider = ['tp', 'ceo', 'tp', 3]), (step(d, 'tin').role = []), (d.stages[1].lead = ['tp'])), /role: is an empty list[\s\S]*decider\[1\]: "ceo" is not the id of a role[\s\S]*decider\[2\]: "tp" is named twice[\s\S]*decider\[3\]: must be the id of a role, in quotes, or a list of ids[\s\S]*lead: must be the id of a role, in quotes\./],
   'tabs-many': [(d) => (d.tabs = [1, 2, 3, 4, 5].map((n) => tab(`t${n}`, [thing(`x${n}`, ['tin'])]))), /there are 5 tabs; at most 4/],
   'tabs-empty': [(d) => (d.tabs = [tab('t', [])]), /tabs\[0\]\.items: this tab has no items/],
   'tabs-unknown-link': [(d) => (d.tabs = [tab('t', [thing('may', ['khong'])])]), /tabs\[0\]\.items\[0\]\.links\[0\]: there is nothing called "khong"/],

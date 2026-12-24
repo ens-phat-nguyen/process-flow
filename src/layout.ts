@@ -130,8 +130,12 @@ function shape(m: Model) {
 type Shape = ReturnType<typeof shape>;
 
 /** Puts every box in place, for a given choice of side for each tree. */
-/** How far a frame reaches left and right of the path. */
-type Reach = Map<string, Record<Side, number>>;
+/** How far the frames of a run of the path reach left and right of it, by the row where the run starts. */
+type Reach = Map<number, Record<Side, number>>;
+type Frame = { id: string; stage: Node; x: number; y: number; width: number; bottom: number };
+type Run = { stage: Node; from: number; to: number };
+/** The boxes of one stage that hang together beside the path, and what leads out of them to other stages. */
+type Group = { items: Item[]; others: { tree: Tree; from: Item; below: boolean }[] };
 
 function place(m: Model, s: Shape, narrow: boolean, sides: Map<string, Side>, before: Reach = new Map()) {
   const { byId, spine, kids, edges } = s;
@@ -147,35 +151,154 @@ function place(m: Model, s: Shape, narrow: boolean, sides: Map<string, Side>, be
   const labels = new Map(edges.filter((e) => e.label).map((e) => [e.id, labelSize(e.label, narrow ? (e.way === 'back' ? 60 : 120) : 112)]));
   // Room between two columns for the words of the lines that run level there.
   const gap = Math.min(146, Math.max(68, ...edges.filter((e) => e.way !== 'main').map((e) => (labels.get(e.id)?.width ?? 0) + 32)));
+  /** The room between two boxes side by side. A way there and a way back have their words one after the other. */
+  const across = (a: string, b: string) => {
+    const [there, back] = [[a, b], [b, a]].map(([from, to]) => Math.max(0, ...edges.filter((e) => e.source === from && e.target === to).map((e) => labels.get(e.id)?.width ?? 0)));
+    return there && back ? Math.max(gap, there + back + 40) : gap;
+  };
   const tree = (id: string): Tree => ({ item: items.get(id)!, kids: (kids.get(id) ?? []).filter((k) => !onSpine.has(k)).map(tree) });
+  const stageNode = (id?: string) => m.nodes.find((n) => n.frame && n.id === id);
+  /** The room between a box and the one under it that it leads to: enough for the words on the way. */
+  const drop = (from: string, to: string) => Math.max(40, ...edges.filter((e) => (e.source === from && e.target === to) || (e.source === to && e.target === from)).map((e) => (labels.get(e.id)?.height ?? 0) + 26));
 
-  // The stages: each run of boxes of one stage along the path.
-  const runs: { stage: Node; from: number; to: number }[] = [];
+  // The stages along the path: each run of boxes of one stage. A stage met again gets a frame again.
+  const runs: Run[] = [];
   spine.forEach((id, i) => {
-    const stage = m.nodes.find((n) => n.id === byId.get(id)!.stage);
-    if (!stage || !stage.frame) return;
+    const stage = stageNode(byId.get(id)!.stage);
+    if (!stage) return;
     const last = runs[runs.length - 1];
     if (last && last.stage === stage && last.to === i - 1) last.to = i;
-    else if (!runs.some((r) => r.stage === stage)) runs.push({ stage, from: i, to: i });
+    else runs.push({ stage, from: i, to: i });
   });
-  const inFrame = (id: string, run: (typeof runs)[number]) => byId.get(id)!.stage === run.stage.id;
-    // A frame is as wide as what stands in it, on each side by itself. On a narrow screen it has one width.
+  // A frame is as wide as what stands in it, on each side by itself. On a narrow screen it has one width.
   const least = narrow ? Math.max(stepWidth / 2 + 18, 172) : stepWidth / 2 + 32;
-  const reach: Reach = new Map(runs.map((r) => [r.stage.id, { [-1]: least, [1]: least }]));
+  const reach: Reach = new Map(runs.map((r) => [r.from, { [-1]: least, [1]: least }]));
+  const widthOf = (r: Run) => before.get(r.from) ?? reach.get(r.from)!;
+
+  // What stands already, and may not be covered: every box beside the path and every finished frame.
+  const taken: Box[] = [];
+  /** The first height at or below `y` where all of these, given from that height, are free. */
+  const free = (boxes: Box[], y: number, room = 16) => {
+    for (let moved = true; moved; ) {
+      moved = false;
+      for (const b of boxes)
+        for (const o of taken)
+          if (b.x < o.x + o.width + 8 && o.x < b.x + b.width + 8 && y + b.y < o.y + o.height + room && o.y < y + b.y + b.height + room) ((y = o.y + o.height + room - b.y), (moved = true));
+    }
+    return y;
+  };
+
+  const frames: Frame[] = [];
+  const seen = new Map<string, number>();
+  const frame = (stage: Node, x: number, y: number, width: number): Frame => {
+    const n = (seen.get(stage.id) ?? 0) + 1;
+    seen.set(stage.id, n);
+    const f = { id: n > 1 ? `${stage.id}#${n}` : stage.id, stage, x, y, width, bottom: y };
+    frames.push(f);
+    return f;
+  };
+  // On a wide screen an end does not stretch its frame: it may hang below it. `settle` sees to it that the
+  // frame's edge does not then run through the end.
+  const hanging = new Map<Frame, Item[]>();
+  const inside = (f: Frame, it: Item) => {
+    if (it.node.end && !narrow) return void (hanging.get(f) ?? hanging.set(f, []).get(f)!).push(it);
+    it.node = { ...it.node, stage: f.id };
+    f.bottom = Math.max(f.bottom, it.y + it.card.height + 18);
+  };
+  const settle = (f: Frame) => {
+    for (const it of (hanging.get(f) ?? []).sort((a, b) => a.y - b.y))
+      if (it.y < f.bottom + 8 && it.x < f.x + f.width && it.x + it.card.width > f.x) ((it.node = { ...it.node, stage: f.id }), (f.bottom = Math.max(f.bottom, it.y + it.card.height + 18)));
+      else taken.push({ x: it.x, y: it.y, width: it.card.width, height: it.card.height });
+  };
 
   const bottom: Record<Side, number> = { [-1]: -Infinity, [1]: -Infinity };
-  const members = new Map<string, Item[]>(runs.map((r) => [r.stage.id, []]));
-  const heads = new Map<string, number>();
+  // An end has no stage: it stays with the box before it, also inside that box's frame.
+  const same = (a: Node, b: Node) => (a.stage ?? '') === (b.stage ?? '') || !!b.end;
+
+  /** Lays out one tree as far as it stays in its stage, its first box at height 0 and next to the line x = 0. */
+  const group = (root: Tree, side: Side): Group => {
+    const out: Group = { items: [], others: [] };
+    const put = (t: Tree, x: number, at: number): number => {
+      const it = t.item;
+      const w = it.card.width;
+      it.x = narrow ? (side < 0 ? -12 - w : 12) : x;
+      it.y = at;
+      out.items.push(it);
+      const end = at + it.card.height;
+      const mine = t.kids.filter((k) => same(root.item.node, k.item.node));
+      // The first box that goes on stands below; boxes beside it stand further out. On a narrow screen all below.
+      const first = t.kids.find((k) => !k.item.node.end) ?? (t.kids.length && !edges.some((e) => e.source === it.id && onSpine.has(e.target)) ? t.kids[0] : undefined);
+      for (const k of t.kids) if (!mine.includes(k)) out.others.push({ tree: k, from: it, below: k === first });
+      const down = first && mine.includes(first) ? first : undefined;
+      let below = end;
+      if (down) below = put(down, it.x + (w - down.item.card.width) / 2, end + drop(it.id, down.item.id));
+      let next = at;
+      const edge = side < 0 ? it.x : it.x + w;
+      for (const k of mine.filter((k) => k !== down)) {
+        if (narrow) below = put(k, 0, below + drop(it.id, k.item.id));
+        else next = put(k, side < 0 ? edge - across(it.id, k.item.id) - k.item.card.width : edge + across(it.id, k.item.id), next) + 20;
+      }
+      return Math.max(end, below, next - 20);
+    };
+    put(root, side < 0 ? -root.item.card.width : 0, 0);
+    return out;
+  };
+  /** How far from the path the boxes of a group reach, once it stands `near` away from it. */
+  const extent = (g: Group, side: Side) => Math.max(...g.items.filter((i) => narrow || !i.node.end).map((i) => (side < 0 ? -i.x : i.x + i.card.width)));
+  const shift = (g: Group, x: number, y: number) => g.items.forEach((i) => ((i.x += x), (i.y += y)));
+  const after = (tree: Tree, from: Item, below: boolean, side: Side, outer: number, end: number, near: number) =>
+    narrow ? beside(tree, side, end + drop(from.id, tree.item.id), 0) : beside(tree, side, below ? end + drop(from.id, tree.item.id) : from.y + (from.card.height - tree.item.card.height) / 2, below ? near : outer + across(from.id, tree.item.id));
+
+  /** Puts a tree beside the path, with a frame of its own when its boxes are of a stage. Returns its end. */
+  function beside(root: Tree, side: Side, start: number, near: number): number {
+    const g = group(root, side);
+    const stage = stageNode(root.item.node.stage);
+    const pad = stage ? (narrow ? 8 : 14) : 0;
+    if (!narrow) shift(g, side * (near + pad), 0);
+    const xs = g.items.flatMap((i) => [i.x, i.x + i.card.width]);
+    let [from, to] = [Math.min(...xs) - pad, Math.max(...xs) + pad];
+    // A frame is wide enough for its name; it grows away from the path.
+    if (stage && !narrow && to - from < 236) side < 0 ? (from = to - 236) : (to = from + 236);
+    const head = stage ? card(stage, to - from).head : 0;
+    const rise = stage ? head + 14 : 0;
+    shift(g, 0, rise);
+    const height = Math.max(...g.items.map((i) => i.y + i.card.height)) + (stage ? 18 : 0);
+    const y = free(stage ? [{ x: from, y: 0, width: to - from, height }] : g.items.map((i) => ({ x: i.x, y: i.y, width: i.card.width, height: i.card.height })), start);
+    shift(g, 0, y);
+    const end = y + height;
+    if (stage) {
+      const f = frame(stage, from, y, to - from);
+      g.items.forEach((i) => inside(f, i));
+      settle(f);
+      taken.push({ x: from, y, width: to - from, height: f.bottom - y });
+    } else taken.push(...g.items.map((i) => ({ x: i.x, y: i.y, width: i.card.width, height: i.card.height })));
+    const outer = Math.max(Math.abs(from), Math.abs(to));
+    bottom[side] = Math.max(bottom[side], end);
+    let last = end;
+    for (const o of g.others) last = Math.max(last, after(o.tree, o.from, o.below, side, outer, last, near));
+    return last;
+  }
+
   let y = 0;
-  let width = 0;
+  let open: Frame | undefined;
+  /** The lowest edge of the last finished frame of the path. */
+  let floor = -Infinity;
+  const close = () => {
+    if (!open) return;
+    settle(open);
+    taken.push({ x: open.x, y: open.y, width: open.width, height: open.bottom - open.y });
+    floor = open.bottom;
+    open = undefined;
+  };
   for (let row = 0; row < spine.length; row++) {
     const item = items.get(spine[row])!;
-    const starting = runs.find((r) => r.from === row);
-    const inside = runs.find((r) => r.from <= row && r.to >= row);
+    const run = runs.find((r) => r.from <= row && r.to >= row);
     const ending = runs.find((r) => r.to === row - 1);
     const mainIn = edges.find((e) => e.way === 'main' && e.target === item.id);
     let top = row ? y + Math.max(40, mainIn && labels.has(mainIn.id) ? labels.get(mainIn.id)!.height + 34 : 0) : 0;
     if (ending) top = Math.max(top, y + 24 + (mainIn && labels.has(mainIn.id) ? 34 : 14));
+    // A way straight back to the box above has its words in this gap: the gap holds them.
+    for (const e of edges) if (e.way !== 'main' && labels.has(e.id) && row && [e.source, e.target].includes(item.id) && [e.source, e.target].includes(spine[row - 1])) top = Math.max(top, y + labels.get(e.id)!.height + 30);
     // Lines that come back to the path from a side reach it from that side: they need it clear above.
     for (const e of edges) {
       if (e.target !== item.id || onSpine.has(e.source)) continue;
@@ -184,73 +307,70 @@ function place(m: Model, s: Shape, narrow: boolean, sides: Map<string, Side>, be
       else if (narrow) top = Math.max(top, Math.max(bottom[-1], bottom[1]) + 30);
     }
     if (narrow) top = Math.max(top, Math.max(bottom[-1], bottom[1]) + 34);
-    if (starting) {
-      const c = card(starting.stage, least * 2);
-      top = Math.max(top, narrow ? Math.max(bottom[-1], bottom[1]) + 30 : -Infinity);
-      heads.set(starting.stage.id, top);
-      top += c.head + 10;
-    }
+    if (!run || !open) top = Math.max(top, floor + 14);
     item.x = -item.card.width / 2;
+    if (run && !open) {
+      // The frame starts, or starts again after boxes of other stages that had to stand in between.
+      const w = widthOf(run);
+      const width = w[-1] + w[1];
+      const head = card(run.stage, width).head;
+      top = free([{ x: -w[-1], y: 0, width, height: head + 10 + item.card.height + 18 }], top);
+      open = frame(run.stage, -w[-1], top, width);
+      top += head + 10;
+    } else if (!run) top = free([{ x: item.x, y: 0, width: item.card.width, height: item.card.height }], top);
     item.y = top;
     y = top + item.card.height;
-    if (inside) members.get(inside.stage.id)!.push(item);
+    if (run) inside(open!, item);
 
     // The trees of this box. Boxes of the same stage stand inside its frame, all others outside it.
     const roots = (kids.get(item.id) ?? []).filter((k) => !onSpine.has(k)).map(tree);
+    const later: (() => void)[] = [];
+    const out = (root: Tree, side: Side, from: Item, below: boolean, level: number) => {
+      let near = item.card.width / 2 + across(from.id, root.item.id);
+      if (run) near = Math.max(near, widthOf(run)[side] + gap * 0.6);
+      const lower = () => Math.max(narrow ? y + Math.max(52, drop(from.id, root.item.id)) : level, bottom[side] + (narrow ? 26 : 22));
+      if (run && narrow) later.push(() => beside(root, side, lower(), 0));
+      else beside(root, side, lower(), near);
+    };
     for (const root of roots) {
       const side = sides.get(root.item.id)!;
-      const member = (it: Item) => !!inside && inFrame(it.id, inside);
-      const put = (t: Tree, x: number, at: number): number => {
-        const it = t.item;
-        const w = it.card.width;
-        it.x = narrow ? (side < 0 ? -12 - w : 12) : x;
-        it.y = at;
-        it.row = row;
-        const far = Math.abs(side < 0 ? it.x : it.x + w);
-        if (member(it)) {
-          members.get(inside!.stage.id)!.push(it);
-          const r = reach.get(inside!.stage.id)!;
-          r[side] = Math.max(r[side], far + (narrow ? 10 : 14));
-        } else if (inside && narrow) members.get(inside.stage.id)!.push(it);
-        width = Math.max(width, far);
-        let end = it.y + it.card.height;
-        // The first box that goes on stands below; boxes beside it stand further out. On a narrow screen all below.
-        const goesOn = t.kids.filter((k) => !k.item.node.end);
-        const down = goesOn[0] ?? (t.kids.length && !edges.some((e) => e.source === it.id && onSpine.has(e.target)) ? t.kids[0] : undefined);
-        let below = end;
-        if (down) below = put(down, it.x + (w - down.item.card.width) / 2, end + 40);
-        let out = it.y;
-        let edge = side < 0 ? it.x : it.x + w;
-        for (const k of t.kids.filter((k) => k !== down)) {
-          if (narrow) below = put(k, 0, below + 36);
-          else out = put(k, side < 0 ? edge - gap - k.item.card.width : edge + gap, out) + 20;
-        }
-        return Math.max(end, below, out - 20);
-      };
       // Level with the box it comes from; on a narrow screen under it.
       const level = item.y + (item.card.height - root.item.card.height) / 2;
-      const start = narrow ? Math.max(y + 52, bottom[side] + 26) : Math.max(level, bottom[side] + 22);
-      // A box that is not of the stage stands outside its frame.
-      let near = item.card.width / 2 + gap;
-      if (inside && !member(root.item)) near = Math.max(near, (before.get(inside.stage.id)?.[side] ?? least) + gap * 0.6);
-      bottom[side] = put(root, side < 0 ? -near - root.item.card.width : near, start);
+      const member = !!run && (root.item.node.stage === run.stage.id || (narrow && !!root.item.node.end));
+      if (!member) {
+        out(root, side, item, false, level);
+        continue;
+      }
+      const g = group(root, side);
+      if (!narrow) shift(g, side * (item.card.width / 2 + across(item.id, root.item.id)), 0);
+      const height = Math.max(...g.items.map((i) => i.y + i.card.height));
+      const at = free(g.items.map((i) => ({ x: i.x, y: i.y, width: i.card.width, height: i.card.height })), Math.max(narrow ? y + Math.max(52, drop(item.id, root.item.id)) : level, bottom[side] + (narrow ? 26 : 22)));
+      shift(g, 0, at);
+      const r = reach.get(run!.from)!;
+      r[side] = Math.max(r[side], extent(g, side) + (narrow ? 10 : 14));
+      g.items.forEach((i) => inside(open!, i));
+      bottom[side] = at + height;
+      for (const o of g.others) out(o.tree, side, o.from, o.below, o.from.y + (o.from.card.height - o.tree.item.card.height) / 2);
     }
+    if (later.length) {
+      close();
+      later.forEach((put) => put());
+    } else if (run && run.to === row) close();
     // On a narrow screen the next box of the path comes after the boxes below this one.
   }
 
-  // The frames.
-  const frames = runs.map((r) => {
-    const list = members.get(r.stage.id)!;
-    const sides = reach.get(r.stage.id)!;
-    const top = heads.get(r.stage.id)!;
-    const c = card(r.stage, sides[-1] + sides[1]);
-    const end = Math.max(...list.map((i) => i.y + i.card.height)) + 18;
-    width = Math.max(width, sides[-1], sides[1]);
-    return { ...r.stage, ...c, x: -sides[-1], y: top, height: end - top, big: true };
+  const placed = frames.map((f) => {
+    // A stage drawn in several frames: each counts what stands in it.
+    const mine = [...items.values()].filter((i) => i.node.stage === f.id && !i.node.end);
+    const steps = mine.filter((i) => i.node.icon === 'work').length;
+    const stage = frames.filter((o) => o.stage === f.stage).length > 1 ? { ...f.stage, fact: steps ? t.steps(steps) : t.choices(mine.length) } : f.stage;
+    const c = card(stage, f.width);
+    return { ...stage, ...c, id: f.id, x: f.x, y: f.y, width: f.width, height: f.bottom - f.y, big: true };
   });
-  width = Math.max(width, spineWidth / 2);
-  const height = Math.max(...[...items.values()].map((i) => i.y + i.card.height), ...frames.map((f) => f.y + f.height));
-  return { items, frames, labels, width, height, reach };
+  const all = [...items.values(), ...placed.map((f) => ({ x: f.x, y: f.y, card: f }))];
+  const width = Math.max(spineWidth / 2, ...all.flatMap((b) => [Math.abs(b.x), Math.abs(b.x + b.card.width)]));
+  const height = Math.max(...all.map((b) => b.y + b.card.height));
+  return { items, frames: placed, labels, width, height, reach };
 }
 
 /** Routes the lines of one placing and says how good it is. Less is better. */

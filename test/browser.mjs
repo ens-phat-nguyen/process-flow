@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
+import { faults } from './geometry.mjs';
 
 const out = resolve('test/out/browser');
 rmSync(out, { recursive: true, force: true });
@@ -26,6 +27,12 @@ const names = files.map((f) => {
   execFileSync('node', ['skill/scripts/flow.mjs', 'build', f, '-o', `${out}/${name}.html`]);
   return name;
 });
+for (const name of ['good-hall', 'good-adoption', 'good-hiring']) {
+  const data = JSON.parse(readFileSync(`test/cases/${name}.json`, 'utf8'));
+  data.ends.reverse();
+  writeFileSync(`${out}/${name}.reordered.json`, JSON.stringify(data));
+  execFileSync('node', ['skill/scripts/flow.mjs', 'build', `${out}/${name}.reordered.json`, '-o', `${out}/${name}.reordered.html`]);
+}
 console.log('long case steps:', long.steps.length);
 
 for (const engine of [chromium, webkit, firefox]) {
@@ -132,6 +139,55 @@ for (const engine of [chromium, webkit, firefox]) {
     }
     console.log('ok', engine.name(), name);
   }
+  // Labels, frames and boxes, in all three widths.
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+    const page = await browser.newPage({ viewport });
+    for (const [i, name] of names.entries()) {
+      await page.goto(`file://${out}/${name}.html`);
+      await page.waitForSelector('.wire path.stroke', { state: 'attached' });
+      await page.waitForTimeout(200);
+      assert.deepEqual(await faults(page, JSON.parse(readFileSync(files[i], 'utf8'))), [], `${engine.name()} ${viewport.width} ${name}`);
+    }
+    // The order in which the ends are written changes nothing in the picture.
+    for (const name of ['good-hall', 'good-adoption', 'good-hiring']) {
+      const drawn = async (file) => {
+        await page.goto('about:blank');
+        await page.goto(`file://${out}/${file}.html`);
+        await page.waitForSelector('.wire path.stroke', { state: 'attached' });
+        await page.waitForTimeout(300);
+        return page.evaluate(() => [
+          ...[...document.querySelectorAll('.react-flow__node')].map((n) => `${n.dataset.id} ${n.style.transform}`),
+          ...[...document.querySelectorAll('.wire.main path.stroke')].map((p) => p.getAttribute('d')),
+        ].sort());
+      };
+      assert.deepEqual(await drawn(`${name}.reordered`), await drawn(name), `${engine.name()} ${viewport.width} ${name}: the order of the ends changes the picture`);
+    }
+    await page.close();
+    console.log('ok', engine.name(), `geometry ${viewport.width}`);
+  }
+  // Two who decide together are shown everywhere.
+  {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(`file://${out}/good-adoption.html`);
+    await page.waitForSelector('.react-flow__node');
+    const card = page.locator('.react-flow__node[data-id="ok"]');
+    assert.match(await card.innerText(), /Volunteer and Shelter lead decide/);
+    await card.locator('.head').click();
+    await page.waitForSelector('.detail h2');
+    assert.match(await page.innerText('.detail'), /Decided by\s+Volunteer\s+Shelter lead/);
+    await page.goto(`file://${out}/good-adoption.html#people`);
+    for (const who of ['Volunteer', 'Shelter lead']) assert.match(await page.locator('.panel', { has: page.locator('b', { hasText: who }) }).innerText(), /Is the home suitable\?/, who);
+    await page.goto(`file://${out}/good-adoption.html#rules`);
+    assert.match(await page.innerText('.page'), /Volunteer and Shelter lead\s+Is the home suitable\?/);
+    await page.goto(`file://${out}/good-hall.html#rules`);
+    assert.match(await page.innerText('.page'), /Quản lý nhà văn hoá và Người thuê\s+Người thuê đồng ý giá không\?/);
+    // The normal path goes on to the last end, not to the refusal that is written first.
+    await page.goto(`file://${out}/good-hall.html`);
+    await page.waitForSelector('.wire.main path.stroke', { state: 'attached' });
+    assert.ok((await page.locator('.wire.main').count()) >= 9, 'the normal path stops early');
+    await page.close();
+  }
+
   // Tabs of its own, seven in all: every one reachable, no name shown half, cards and details, marks in the flow.
   for (const viewport of [{ width: 1440, height: 900 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
     const where = `${engine.name()} tabs ${viewport.width}`;

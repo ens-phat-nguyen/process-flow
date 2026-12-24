@@ -15,31 +15,50 @@ export type Node = { id: string; ref: string; kind: 'stage' | 'step'; stage?: st
 export type Edge = { id: string; ref: string; source: string; target: string; label: string; when: string; way: 'main' | 'back' | 'skip' };
 export type Model = { tabs: TabView[]; nodes: Node[]; edges: Edge[]; parts: Record<string, Part>; people: { id: string; does: string[]; decides: string[] }[]; rules: { deciders: { who: string; ids: string[] }[]; checks: string[]; limits: string[]; loops: { id: string; text: string }[] } };
 
-/** The normal path: the first way from a start to the first end, taking the lines in the order they were written. */
+/**
+ * The normal path. From the start, at each fork: the first way written, unless it is much shorter than the
+ * longest way from there: less than half its steps and decisions, and more than one fewer. So a short way out
+ * ("no, stop here") does not take the line from the rest of the process, a small detour does not either, and
+ * the order of the ends says nothing.
+ */
 export function mainPath(doc: Doc): { links: Set<Link>; order: string[] } {
-  const starts = doc.items.filter((i) => i.kind === 'start');
-  const ends = doc.items.filter((i) => i.kind === 'end');
+  const starts = doc.items.filter((i) => i.kind === 'start').map((i) => i.id);
+  const ends = new Set(doc.items.filter((i) => i.kind === 'end').map((i) => i.id));
   const out = (id: string) => doc.links.filter((l) => l.from === id && !l.loop);
-  let links: Link[] = [];
-  const seen = new Set<string>();
-  const find = (id: string, goal: string, path: Link[]): boolean => {
-    if (id === goal) return ((links = path), true);
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return out(id).some((l) => find(l.to, goal, [...path, l]));
+  // How many boxes lie ahead on the longest way to an end. No end ahead: less than nothing.
+  const known = new Map<string, number>();
+  const far = (id: string): number => {
+    if (ends.has(id)) return 0;
+    const seen = known.get(id);
+    if (seen !== undefined) return seen;
+    known.set(id, -Infinity);
+    const length = 1 + Math.max(-Infinity, ...out(id).map((l) => far(l.to)));
+    known.set(id, length);
+    return length;
   };
-  if (starts.length && ends.length) ends.some((e) => (seen.clear(), find(starts[0].id, e.id, [])));
-  // Every box in reading order: along the lines as written, from the starts.
+  const usual = <T,>(list: T[], length: (x: T) => number) => {
+    const most = Math.max(...list.map(length));
+    return most < 0 ? undefined : list.find((x) => length(x) >= Math.min(most / 2, most - 1));
+  };
+  const links = new Set<Link>();
+  let at = usual(starts, far);
+  while (at !== undefined && !ends.has(at)) {
+    const next = usual(out(at), (l) => far(l.to));
+    if (!next || links.has(next)) break;
+    links.add(next);
+    at = next.to;
+  }
+  // Every box in reading order: from the starts, the normal path first, then the other ways as written.
   const order: string[] = [];
   const done = new Set<string>();
   const walk = (id: string) => {
     if (done.has(id)) return;
     done.add(id);
     order.push(id);
-    for (const l of out(id)) walk(l.to);
+    for (const l of out(id).sort((a, b) => Number(links.has(b)) - Number(links.has(a)))) walk(l.to);
   };
-  for (const i of [...starts, ...doc.items]) walk(i.id);
-  return { links: new Set(links), order };
+  for (const id of [...starts, ...doc.items.map((i) => i.id)]) walk(id);
+  return { links, order };
 }
 
 const unique = <T,>(list: T[]) => [...new Set(list)];
@@ -47,6 +66,8 @@ const unique = <T,>(list: T[]) => [...new Set(list)];
 export function model(doc: Doc): Model {
   const roleName = (id?: string) => doc.roles.find((r) => r.id === id)?.name ?? '';
   const roleAt = (id?: string) => doc.roles.findIndex((r) => r.id === id);
+  // Always in the order of the roles, so that the same two people read the same everywhere.
+  const names = (by: string[]) => t.and(doc.roles.filter((r) => by.includes(r.id)).map((r) => r.name));
   const byId = new Map(doc.items.map((i) => [i.id, i]));
   const { links: main, order } = mainPath(doc);
 
@@ -78,7 +99,7 @@ export function model(doc: Doc): Model {
       name: i.name,
       kindText: i.kind === 'step' && stage ? t.stepOf(mates.indexOf(i) + 1, mates.length, stage) : i.kind === 'decision' && i.stage ? t.decisionIn(i.stage) : t.kind[i.kind],
       purpose: i.description,
-      status: i.kind === 'decision' ? (i.role ? t.badgeDecide : undefined) : i.needsPerson ? t.badgeAct : undefined,
+      status: i.kind === 'decision' ? (i.by.length ? t.badgeDecide : undefined) : i.needsPerson ? t.badgeAct : undefined,
       settings: [
         ...settings(t.needs, i.inputs),
         ...settings(t.gives, i.outputs),
@@ -108,8 +129,8 @@ export function model(doc: Doc): Model {
       put(me.in, t.partOf, partOf.get(`stage ${stage}`)!);
       put(parts[partOf.get(`stage ${stage}`)!].out, t.stageSteps, me.id);
     }
-    if (i.role) {
-      const role = parts[partOf.get(`role ${i.role}`)!];
+    for (const who of i.by) {
+      const role = parts[partOf.get(`role ${who}`)!];
       put(me.in, i.kind === 'decision' ? t.decidedBy : t.doneByGroup, role.id);
       put(role.out, i.kind === 'decision' ? t.decidesList : t.does, me.id);
     }
@@ -187,10 +208,10 @@ export function model(doc: Doc): Model {
     end: i.kind === 'end',
     title: i.name,
     icon: i.kind === 'start' ? 'queue' : i.kind === 'end' ? 'end' : i.kind === 'decision' ? 'check' : 'work',
-    subtitle: i.kind === 'start' ? t.startsHere : i.kind === 'end' ? t.endsHere : i.kind === 'decision' ? (i.role ? t.decides(roleName(i.role)) : '') : inside ? roleName(i.role) : i.role ? t.doneBy(roleName(i.role)) : '',
+    subtitle: i.kind === 'start' ? t.startsHere : i.kind === 'end' ? t.endsHere : !i.by.length ? '' : i.kind === 'decision' ? t.decides(names(i.by), i.by.length) : inside ? names(i.by) : t.doneBy(names(i.by)),
     fact: '',
-    role: roleAt(i.role),
-    person: i.kind === 'decision' ? (i.role ? 'approve' : undefined) : i.needsPerson ? 'waits' : undefined,
+    role: roleAt(i.by[0]),
+    person: i.kind === 'decision' ? (i.by.length ? 'approve' : undefined) : i.needsPerson ? 'waits' : undefined,
     asks: !!i.mayAsk,
   });
   // A stage is a frame around its boxes. The lines run from box to box.
@@ -202,7 +223,7 @@ export function model(doc: Doc): Model {
   for (const name of stageNames) {
     const steps = inStage(name);
     const lead = doc.stages.find((s) => s.name === name)?.lead;
-    const who = unique(steps.map((s) => s.role));
+    const who = unique(steps.flatMap((s) => (s.by.length ? s.by : [''])));
     nodes.push({
       id: `s:${name}`,
       ref: partOf.get(`stage ${name}`)!,
@@ -213,7 +234,7 @@ export function model(doc: Doc): Model {
       subtitle: lead ? t.ledBy(roleName(lead)) : who.length === 1 && who[0] ? t.doneBy(roleName(who[0])) : who.filter(Boolean).length > 1 ? t.people(who.filter(Boolean).length) : '',
       // A decision taken in a stage is not one of its steps; a stage of decisions only counts those.
       fact: steps.some((s) => s.kind === 'step') ? t.steps(steps.filter((s) => s.kind === 'step').length) : t.choices(steps.length),
-      role: roleAt(lead ?? who[0]),
+      role: roleAt(lead ?? (who[0] || undefined)),
       // The marks of the steps show on the steps; the header says only that someone may be asked.
       asks: steps.some((s) => s.mayAsk),
     });
@@ -222,7 +243,7 @@ export function model(doc: Doc): Model {
   const edges: Edge[] = [];
   const rankIn = new Map(order.map((id, i) => [id, i]));
   for (const l of doc.links) {
-    const way = l.loop || rankIn.get(l.to)! < rankIn.get(l.from)! ? 'back' : main.has(l) ? 'main' : 'skip';
+    const way = main.has(l) ? 'main' : l.loop || rankIn.get(l.to)! < rankIn.get(l.from)! ? 'back' : 'skip';
     const label = [l.label, l.loop && l.limit ? t.atMost(l.limit) : ''].filter(Boolean).join('\n');
     const same = edges.find((e) => e.source === l.from && e.target === l.to && e.label === label);
     if (same) {
@@ -236,8 +257,8 @@ export function model(doc: Doc): Model {
   const tabs = extraTabs();
   const people = doc.roles.map((r) => ({
     id: partOf.get(`role ${r.id}`)!,
-    does: ids(order.filter((id) => byId.get(id)!.role === r.id && byId.get(id)!.kind === 'step')),
-    decides: ids(order.filter((id) => byId.get(id)!.role === r.id && byId.get(id)!.kind === 'decision')),
+    does: ids(order.filter((id) => byId.get(id)!.by.includes(r.id) && byId.get(id)!.kind === 'step')),
+    decides: ids(order.filter((id) => byId.get(id)!.by.includes(r.id) && byId.get(id)!.kind === 'decision')),
   }));
   const sorted = order.map((id) => byId.get(id)!);
   const decisions = sorted.filter((i) => i.kind === 'decision');
@@ -248,7 +269,7 @@ export function model(doc: Doc): Model {
     parts,
     people,
     rules: {
-      deciders: unique(decisions.map((d) => roleName(d.role))).map((who) => ({ who: who || t.nobody, ids: ids(decisions.filter((d) => roleName(d.role) === who).map((d) => d.id)) })),
+      deciders: unique(decisions.map((d) => names(d.by))).map((who) => ({ who: who || t.nobody, ids: ids(decisions.filter((d) => names(d.by) === who).map((d) => d.id)) })),
       checks: ids(sorted.filter((i) => i.rules.length).map((i) => i.id)),
       limits: ids(sorted.filter((i) => i.timeLimit).map((i) => i.id)),
       loops: doc.links.filter((l) => l.loop && l.limit).map((l) => ({ id: partOf.get(l.from)!, text: `${l.label ? `${l.label}: ` : ''}${byId.get(l.to)!.name} — ${t.atMost(l.limit!)}` })),

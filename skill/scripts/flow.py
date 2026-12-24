@@ -201,10 +201,26 @@ def check(data):
         text(r, 'name', path, True)
         text(r, 'about', path, False)
 
-    def role(obj, key, path):
+    # One role, or, where several people do it or decide together, a list of them.
+    def role(obj, key, path, several=False):
         v = obj.get(key, '')
-        if v != '' and not (isinstance(v, str) and v in roles):
-            add('%s.%s' % (path, key), '"%s" is not the id of a role. Use one of: %s, add the role to "roles", or leave "%s" out.' % (v, ', '.join(roles) or '(none yet)', key))
+        if v == '':
+            return
+
+        def one(rid, at):
+            if not isinstance(rid, str):
+                add(at, 'must be the id of a role, in quotes' + (', or a list of ids.' if several else '.'))
+            elif rid not in roles:
+                add(at, '"%s" is not the id of a role. Use one of: %s, add the role to "roles", or leave "%s" out.' % (rid, ', '.join(roles) or '(none yet)', key))
+
+        if not several or not isinstance(v, list):
+            return one(v, '%s.%s' % (path, key))
+        if not v:
+            add('%s.%s' % (path, key), 'is an empty list. Name the role, or leave "%s" out.' % key)
+        for i, rid in enumerate(v):
+            one(rid, '%s.%s[%d]' % (path, key, i))
+            if isinstance(rid, str) and v.index(rid) < i:
+                add('%s.%s[%d]' % (path, key, i), '"%s" is named twice.' % rid)
 
     items = {}
     every = []
@@ -253,11 +269,11 @@ def check(data):
                     for i, v in enumerate(x[key]):
                         text({i: v}, i, '%s.%s' % (path, key), True)
             if kind == 'steps':
-                role(x, 'role', path)
+                role(x, 'role', path, True)
                 if 'needsPerson' in x and not isinstance(x['needsPerson'], bool):
                     add(path + '.needsPerson', 'must be true or false.')
             if kind == 'decisions':
-                role(x, 'decider', path)
+                role(x, 'decider', path, True)
                 outcomes = items_of(x, 'outcomes', path + '.')
                 if len(outcomes) < 2:
                     add(path + '.outcomes', 'the decision "%s" needs at least two outcomes, for example the yes way and the no way. Ask the person what happens otherwise.' % name)

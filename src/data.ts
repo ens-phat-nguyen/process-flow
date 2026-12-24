@@ -6,7 +6,8 @@ export type Item = {
   id: string;
   kind: Kind;
   name: string;
-  role?: string;
+  /** Who does it, or who decides: often one person, sometimes several together. */
+  by: string[];
   stage: string;
   description: string;
   inputs: string[];
@@ -51,7 +52,7 @@ export function normalise(input: unknown): Doc | undefined {
         id,
         kind,
         name,
-        role: role(kind === 'decision' ? x.decider : x.role),
+        by: [...new Set(texts(kind === 'decision' ? x.decider : x.role).filter((v) => role(v)))],
         stage: kind === 'step' || kind === 'decision' ? str(x.stage) : '',
         description: str(x.description),
         inputs: texts(x.inputs),
