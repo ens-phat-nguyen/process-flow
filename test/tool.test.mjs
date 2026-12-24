@@ -1,7 +1,8 @@
 // Both tools on the same good and bad examples: the same exit code, the same words, the same page.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { test } from 'node:test';
 
 const out = 'test/out/tool';
@@ -144,4 +145,166 @@ test('wrong use', () => {
   assert.equal(both(['check', 'no-such-file']).code, 2);
   writeFileSync(`${out}/plain.html`, '<p>x</p>');
   assert.equal(both(['extract', `${out}/plain.html`]).code, 1);
+});
+
+// ---------- grids ----------
+const json = (f) => JSON.parse(readFileSync(f, 'utf8'));
+const data = (page) => JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(readFileSync(page, 'utf8'))[1]);
+
+test('a grid is never chosen by the tool, and a thin one is called thin', () => {
+  for (const name of ['good-grid', 'good-grid-steps', 'good-grid-stages', 'good-grid-tab']) assert.equal(both(['check', `test/cases/${name}.json`]).text, 'OK: no problems.\n', name);
+  for (const name of ['thin-one-each', 'thin-two-columns', 'thin-three-rows']) {
+    const r = both(['build', `test/cases/${name}.json`, '-o', `${out}/${name}.html`], `${out}/${name}.html`);
+    assert.equal(r.code, 0, name);
+    assert.match(r.text, /the grid of "Machines" is nearly empty/, name);
+    assert.equal(data(`${out}/${name}.html`).tabs[0].grid, 'roles', `${name}: what was asked for stays`);
+  }
+  // No "grid" in the data: none in the page, whatever the links look like.
+  const d = json('test/cases/good-grid.json');
+  delete d.tabs[0].grid;
+  writeFileSync(`${out}/cards.json`, JSON.stringify(d));
+  assert.equal(both(['check', `${out}/cards.json`]).text, 'OK: no problems.\n');
+  for (const [name, grid, expected] of [
+    ['grid-unknown', 'people', /tabs\[0\]\.grid: must be what the columns are/],
+    ['grid-itself', 'machines', /must be what the columns are/],
+    ['grid-empty', 'stages', /the grid would be empty/],
+  ]) {
+    const e = json('test/cases/good-grid.json');
+    e.tabs[0].grid = grid;
+    if (name === 'grid-empty') e.tabs[0].items = e.tabs[0].items.map((i) => ({ ...i, links: ['an'] }));
+    writeFileSync(`${out}/${name}.json`, JSON.stringify(e));
+    const r = both(['check', `${out}/${name}.json`]);
+    assert.equal(r.code, 1, `${name}: ${r.text}`);
+    assert.match(r.text, expected, name);
+  }
+});
+
+// ---------- files ----------
+const shop = (folder, files, more = {}) => {
+  mkdirSync(`${out}/${folder}`, { recursive: true });
+  for (const [name, text] of Object.entries(files)) writeFileSync(`${out}/${folder}/${name}`, text);
+  const d = {
+    version: 1,
+    lang: 'en',
+    title: 'Shop',
+    starts: [{ id: 's', name: 'Morning' }],
+    steps: [{ id: 'a', name: 'Open', files: Object.keys(files), ...more }],
+    ends: [{ id: 'e', name: 'Open now' }],
+    connections: [{ from: 's', to: 'a' }, { from: 'a', to: 'e' }],
+  };
+  writeFileSync(`${out}/${folder}/shop.json`, JSON.stringify(d));
+  return `${out}/${folder}`;
+};
+
+test('the text of a file goes into the page as it is, and comes back out', () => {
+  const page = `${out}/files.html`;
+  const r = both(['build', 'test/cases/files-shop.json', '-o', page], page);
+  assert.equal(r.code, 0, r.text);
+  assert.match(r.text, /Files in the page: files\/open\/checklist\.md, files\/close\/notes\.txt\. Tell the person\./);
+  const [a, b] = data(page).steps;
+  assert.equal(a.files[0].text, readFileSync('test/cases/files/open/checklist.md', 'utf8'));
+  assert.equal(a.files[0].name, 'checklist.md');
+  assert.match(a.files[0].copied, /^\d{4}-\d\d-\d\d$/);
+  assert.equal(b.files[0].from, 'files/close/notes.txt');
+  assert.ok(!readFileSync(page, 'utf8').includes('<script>window.hacked'));
+
+  // The file is gone: the page still holds it, extract gives it back, and the page can be built again.
+  const dir = shop('gone', { 'list.md': '# One\nfirst words\n' });
+  const made = `${dir}/shop.html`;
+  assert.equal(both(['build', `${dir}/shop.json`], made).code, 0);
+  writeFileSync(`${dir}/list.md`, '# Two\nsecond words\n');
+  assert.equal(both(['build', `${dir}/shop.json`], made).code, 0);
+  assert.equal(data(made).steps[0].files[0].text, '# One\nfirst words\n', 'copied again without being asked');
+  assert.equal(both(['build', `${dir}/shop.json`, '--refresh'], made).code, 0);
+  assert.equal(data(made).steps[0].files[0].text, '# Two\nsecond words\n');
+  rmSync(`${dir}/list.md`);
+  assert.equal(both(['build', `${dir}/shop.json`], made).code, 0, 'the copy in the page is enough');
+  assert.equal(both(['extract', made, '-o', `${dir}/back.json`], `${dir}/back.json`).code, 0);
+  assert.equal(readFileSync(`${dir}/back-files/1-list.md`, 'utf8'), '# Two\nsecond words\n');
+  assert.equal(both(['build', `${dir}/back.json`, '-o', `${dir}/again.html`], `${dir}/again.html`).code, 0);
+  assert.deepEqual(data(`${dir}/again.html`).steps[0].files, data(made).steps[0].files);
+});
+
+test('a path that says something about the computer is not kept', () => {
+  const dir = shop('outside', { 'plan.md': 'Plan\n' });
+  const d = json(`${dir}/shop.json`);
+  d.steps[0].files = [resolve(`${dir}/plan.md`), { file: 'plan.md', name: 'short.md', partial: true }];
+  writeFileSync(`${dir}/shop.json`, JSON.stringify(d));
+  assert.equal(both(['build', `${dir}/shop.json`], `${dir}/shop.html`).code, 0);
+  assert.ok(!readFileSync(`${dir}/shop.html`, 'utf8').includes(resolve(dir)));
+  const [full, part] = data(`${dir}/shop.html`).steps[0].files;
+  assert.equal(full.from, undefined);
+  assert.equal(part.partial, true);
+  assert.equal(part.from, undefined);
+});
+
+test('a file that is missing, too large or not text stops the build', () => {
+  for (const [name, content, expected] of [
+    ['missing', null, /there is no file "x\.md"/],
+    ['large', 'a'.repeat(200 * 1024 + 1), /is 201 KB; one file may be 200 KB at most/],
+    ['binary', Buffer.from([0x50, 0x4b, 3, 4, 0, 0]), /is not a text file/],
+    ['latin', Buffer.from([0x63, 0x61, 0x66, 0xe9]), /is not a text file/],
+    ['pdf', '%PDF-1.7\n', /is not a text file/],
+  ]) {
+    const dir = shop(`bad-${name}`, { 'x.md': content ?? '' });
+    if (content === null) rmSync(`${dir}/x.md`);
+    const r = both(['build', `${dir}/shop.json`]);
+    assert.equal(r.code, 1, `${name}: ${r.text}`);
+    assert.match(r.text, expected, name);
+    assert.ok(!existsSync(`${dir}/shop.html`), name);
+  }
+  const dir = shop('total', Object.fromEntries([1, 2, 3, 4].map((n) => [`${n}.txt`, 'b'.repeat(190 * 1024)])));
+  assert.match(both(['build', `${dir}/shop.json`]).text, /a page may hold 600 KB/);
+});
+
+// The secrets here are made up, and put together only now so that no scanner takes this file for one.
+const secrets = [
+  ['a password or secret', `Wifi password: ${'Sunny'}Day42`, 'SunnyDay42'],
+  ['a password or secret', `Mật khẩu két: ${'hoa'}mai2024`, 'hoamai2024'],
+  ['a key or token', `key ${'sk'}-${'a1B2'.repeat(6)}`, 'a1B2a1B2'],
+  ['a private key', `-----BEGIN ${'PRIVATE'} KEY-----`, 'BEGIN'],
+  ['an address with a password in it', `postgres://admin:${'pa55'}word@db.example.com/shop`, 'pa55word'],
+  ['a private system address', 'Open http://192.168.1.20/till', '192.168.1.20'],
+  ['a private system address', 'Ledger at https://books.shop.internal/day', 'books.shop.internal'],
+  ['an email address', 'Ask lan.tran@shop-mail.vn about it', 'lan.tran'],
+  ['a phone number', 'Call 0912 345 678', '0912'],
+  ['a phone number', 'Call +84 912 345 678', '345 678'],
+  ['a bank or card number', `Card ${'4111 1111'} 1111 1111`, '4111'],
+  ['a bank or card number', `STK: ${'00123'}45678`, '0012345678'],
+  ['an identity number', `CCCD ${'0792'}03001234`, '079203001234'],
+];
+const harmless = [
+  'Keep the fridge below 5 degrees. Count to 100 before 09:00 on 24/12/2026.',
+  'Never share your password with anyone. The password is sent by the manager.',
+  'token: <your token>   password: ********   api_key: ${API_KEY}',
+  'Write to hello@example.com. Version 1.2.0, order 2026-000123, price 1.250.000 đ.',
+  'Name: ______   Phone: ______   Account: ______',
+].join('\n');
+
+test('sensitive data stops the build, and a yes covers only what was asked', () => {
+  const dir = shop('clean', { 'a.md': harmless });
+  assert.equal(both(['build', `${dir}/shop.json`], `${dir}/shop.html`).code, 0, both(['check', `${dir}/shop.json`]).text);
+  for (const [i, [kind, line, value]] of secrets.entries()) {
+    const d = shop(`secret-${i}`, { 's.md': `# Title\n\n${line}\n` });
+    const r = both(['build', `${d}/shop.json`]);
+    assert.equal(r.code, 3, `${line}: ${r.text}`);
+    assert.match(r.text, new RegExp(`1\\. s\\.md, line 3: ${kind} \\[code [0-9a-f]{8}\\]\n`), `${line}: ${r.text}`);
+    assert.ok(!r.text.includes(value), `${line}: the message repeats it`);
+    assert.ok(!existsSync(`${d}/shop.html`));
+  }
+  const two = shop('two', { 'p.md': `Call 0912 345 678\nWifi password: ${'Sunny'}Day42\nagain 0912 345 678\n` });
+  const first = both(['build', `${two}/shop.json`]);
+  assert.match(first.text, /p\.md, line 1, 3: a phone number/);
+  const [phone, password] = [...first.text.matchAll(/code ([0-9a-f]{8})/g)].map((m) => m[1]);
+  const half = both(['build', `${two}/shop.json`, `--allow=${phone}`]);
+  assert.equal(half.code, 3);
+  assert.ok(half.text.includes(password) && !half.text.includes(phone));
+  const page = `${two}/shop.html`;
+  assert.equal(both(['build', `${two}/shop.json`, `--allow=${phone},${password}`], page).code, 0);
+  // Remembered for this page; a new value in the file asks again.
+  assert.equal(both(['build', `${two}/shop.json`], page).code, 0);
+  writeFileSync(`${two}/p.md`, 'Call 0987 654 321\n');
+  assert.equal(both(['build', `${two}/shop.json`, '--refresh']).code, 3);
+  assert.equal(both(['extract', page, '-o', `${two}/back.json`]).code, 0);
+  assert.equal(both(['build', `${two}/back.json`, '-o', `${two}/again.html`], `${two}/again.html`).code, 0);
 });

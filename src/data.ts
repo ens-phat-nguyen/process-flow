@@ -2,6 +2,8 @@
 // and drops what it cannot show, so that no internal code ever reaches the screen.
 export type RoleKind = 'person' | 'service' | 'agent';
 export type Role = { id: string; name: string; about: string; kind: RoleKind };
+/** A file whose text the tool copied into the page. */
+export type TextFile = { name: string; from: string; copied: string; partial: boolean; text: string };
 export type Kind = 'start' | 'step' | 'decision' | 'end';
 export type Item = {
   id: string;
@@ -22,14 +24,16 @@ export type Item = {
   mayAsk: string;
   /** The work waits here until every way that started together has arrived. */
   waitsForAll: boolean;
+  files: TextFile[];
 };
 export type Link = { from: string; to: string; label: string; when: string; loop: boolean; limit?: number;
   /** Links with the same `split` all start together. Without it, one way or another is taken. */
   split?: string };
 export type Stage = { name: string; about: string; lead?: string };
 /** A thing of one kind on an extra tab: an agent, a station, a supplier. */
-export type Entry = { id: string; name: string; description: string; facts: { label: string; text: string }[]; links: string[] };
-export type Tab = { name: string; question: string; icon: string; entries: Entry[] };
+export type Entry = { id: string; name: string; description: string; facts: { label: string; text: string }[]; links: string[]; files: TextFile[] };
+/** `grid`: what the columns are when the tab is a grid: `roles`, `steps`, `stages` or the id of another tab. */
+export type Tab = { id: string; name: string; question: string; icon: string; grid: string; entries: Entry[] };
 export type Doc = { lang: 'vi' | 'en'; title: string; summary: string; roles: Role[]; stages: Stage[]; items: Item[]; links: Link[]; tabs: Tab[] };
 
 type Raw = Record<string, unknown>;
@@ -37,6 +41,8 @@ const isObj = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.i
 const str = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v).normalize('NFC').trim() : '');
 const list = (v: unknown): Raw[] => (Array.isArray(v) ? v.filter(isObj) : []);
 const texts = (v: unknown): string[] => (Array.isArray(v) ? v.map(str) : [str(v)]).filter(Boolean);
+
+const files = (v: unknown): TextFile[] => list(v).filter((f) => typeof f.text === 'string' && str(f.name)).map((f) => ({ name: str(f.name), from: str(f.from), copied: str(f.copied), partial: f.partial === true, text: f.text as string }));
 
 export function normalise(input: unknown): Doc | undefined {
   if (!isObj(input)) return undefined;
@@ -71,6 +77,7 @@ export function normalise(input: unknown): Doc | undefined {
         needsPerson: x.needsPerson === true,
         mayAsk: str(x.mayAsk),
         waitsForAll: kind !== 'start' && x.waitsForAll === true,
+        files: kind === 'step' || kind === 'decision' ? files(x.files) : [],
       });
       if (kind === 'decision') for (const o of list(x.outcomes)) link(id, o);
     }
@@ -80,6 +87,8 @@ export function normalise(input: unknown): Doc | undefined {
   const taken = new Set<string>();
   const tabs = list(input.tabs)
     .map((tab) => ({
+      id: str(tab.id),
+      grid: str(tab.grid),
       name: str(tab.name),
       question: str(tab.question),
       icon: str(tab.icon),
@@ -90,6 +99,7 @@ export function normalise(input: unknown): Doc | undefined {
           description: str(x.description),
           facts: list(x.facts).map((f) => ({ label: str(f.label), text: str(f.text) })).filter((f) => f.label && f.text),
           links: texts(x.links),
+          files: files(x.files),
         }))
         .filter((x) => x.id && x.name && !taken.has(x.id) && !!taken.add(x.id)),
     }))

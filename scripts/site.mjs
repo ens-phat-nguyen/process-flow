@@ -38,10 +38,12 @@ for (const file of readdirSync('examples').filter((f) => f.endsWith('.json')).so
   await page.addStyleTag({ content: 'body{background:#f5f8fe!important}.react-flow__attribution{display:none}' });
   await page.waitForTimeout(600);
   // An example with tabs of its own is shown by one of them, with the row of tabs above it.
-  if (name === 'restaurant') {
-    await page.setViewportSize({ width: 760, height: 570 });
-    await page.goto(`file://${resolve(out)}#t2`);
-    await page.waitForSelector('.things');
+  const tab = { restaurant: 't2', bakery: 't1' }[name];
+  if (tab) {
+    // A grid is shown a little wider, so that no column is cut at the edge.
+    await page.setViewportSize(name === 'bakery' ? { width: 800, height: 600 } : { width: 760, height: 570 });
+    await page.goto(`file://${resolve(out)}#${tab}`);
+    await page.waitForSelector('.things, .grid');
     await page.waitForTimeout(400);
   }
   await page.screenshot({ path: `site/media/preview-${name}-${lang}.jpg`, type: 'jpeg', quality: 86 });

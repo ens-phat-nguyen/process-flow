@@ -1,4 +1,5 @@
 // Writes the invented test processes.
+import './grids.mjs';
 import { writeFileSync } from 'node:fs';
 const here = new URL('.', import.meta.url).pathname;
 const lang = 'vi';

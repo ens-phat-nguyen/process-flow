@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "lang": "vi",
+  "title": "Mở tiệm bánh mỗi sáng",
+  "summary": "Từ lúc thợ bánh đến tiệm lúc 4 giờ sáng đến khi mở cửa",
+  "roles": [
+    {
+      "id": "tho",
+      "name": "Thợ bánh"
+    },
+    {
+      "id": "phu",
+      "name": "Phụ bếp"
+    },
+    {
+      "id": "ban",
+      "name": "Người bán hàng"
+    },
+    {
+      "id": "chu",
+      "name": "Chủ tiệm"
+    }
+  ],
+  "starts": [
+    {
+      "id": "den",
+      "name": "4 giờ sáng, thợ bánh đến tiệm"
+    }
+  ],
+  "steps": [
+    {
+      "id": "tron",
+      "name": "Trộn bột",
+      "role": "tho",
+      "stage": "Trộn, ủ, nướng"
+    },
+    {
+      "id": "u",
+      "name": "Ủ bột",
+      "role": "tho",
+      "stage": "Trộn, ủ, nướng"
+    },
+    {
+      "id": "nuong",
+      "name": "Nướng bánh",
+      "role": "tho",
+      "stage": "Trộn, ủ, nướng"
+    },
+    {
+      "id": "cat",
+      "name": "Cắt bánh",
+      "role": "phu",
+      "stage": "Cắt và đóng gói"
+    },
+    {
+      "id": "goi",
+      "name": "Đóng gói bánh",
+      "role": "phu",
+      "stage": "Cắt và đóng gói"
+    },
+    {
+      "id": "caphe",
+      "name": "Pha cà phê",
+      "role": "ban",
+      "stage": "Cà phê, tiền lẻ, mở cửa"
+    },
+    {
+      "id": "tien",
+      "name": "Đếm tiền lẻ",
+      "role": "ban",
+      "stage": "Cà phê, tiền lẻ, mở cửa",
+      "tools": [
+        "Két"
+      ],
+      "mayAsk": "Nếu thiếu tiền lẻ thì gọi chủ tiệm"
+    },
+    {
+      "id": "mo",
+      "name": "Mở cửa",
+      "role": "ban",
+      "stage": "Cà phê, tiền lẻ, mở cửa",
+      "timeLimit": "Đúng 6 giờ",
+      "rules": [
+        "Trước khi mở cửa, làm theo tờ việc cần làm"
+      ],
+      "files": [
+        {
+          "file": "bakery/viec-mo-cua.md",
+          "name": "viec-mo-cua.md",
+          "copied": "2026-12-25"
+        }
+      ]
+    }
+  ],
+  "ends": [
+    {
+      "id": "xong",
+      "name": "Tiệm đã mở cửa"
+    }
+  ],
+  "connections": [
+    {
+      "from": "den",
+      "to": "tron"
+    },
+    {
+      "from": "tron",
+      "to": "u"
+    },
+    {
+      "from": "u",
+      "to": "nuong"
+    },
+    {
+      "from": "nuong",
+      "to": "cat"
+    },
+    {
+      "from": "cat",
+      "to": "goi"
+    },
+    {
+      "from": "goi",
+      "to": "caphe"
+    },
+    {
+      "from": "caphe",
+      "to": "tien"
+    },
+    {
+      "from": "tien",
+      "to": "mo"
+    },
+    {
+      "from": "mo",
+      "to": "xong"
+    }
+  ],
+  "tabs": [
+    {
+      "id": "may",
+      "name": "Máy móc",
+      "question": "Ai dùng được máy nào?",
+      "icon": "tool",
+      "grid": "roles",
+      "items": [
+        {
+          "id": "maytron",
+          "name": "Máy trộn",
+          "links": [
+            "tho",
+            "phu",
+            "tron"
+          ]
+        },
+        {
+          "id": "tuu",
+          "name": "Tủ ủ",
+          "links": [
+            "tho",
+            "phu",
+            "u"
+          ]
+        },
+        {
+          "id": "lo",
+          "name": "Lò nướng",
+          "links": [
+            "tho",
+            "chu",
+            "nuong"
+          ]
+        },
+        {
+          "id": "maycat",
+          "name": "Máy cắt lát",
+          "links": [
+            "phu",
+            "ban",
+            "cat"
+          ]
+        },
+        {
+          "id": "mayhan",
+          "name": "Máy hàn túi",
+          "links": [
+            "phu",
+            "goi"
+          ]
+        },
+        {
+          "id": "maycf",
+          "name": "Máy pha cà phê",
+          "links": [
+            "ban",
+            "chu",
+            "caphe"
+          ]
+        }
+      ]
+    }
+  ]
+}

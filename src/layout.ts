@@ -71,8 +71,9 @@ function card(n: Node, width: number): Card & { width: number; height: number } 
   const low = !!badge(n.person) && !beside;
   const titleRows = wrap(n.title, titleFont(n), room - ICON - (n.fact ? right : beside ? right : 0));
   const asks = n.asks ? (step ? 22 : measure(t.mayAsk, '400 12px') + 22) : 0;
-  const subRows = n.subtitle ? wrap(n.subtitle, '400 12px', room - asks) : [];
-  const text = titleRows.length * 19 + (subRows.length || n.asks ? Math.max(1, subRows.length) * 17 + 3 : 0) + (low ? 24 : 0);
+  const file = n.file ? 22 : 0;
+  const subRows = n.subtitle ? wrap(n.subtitle, '400 12px', room - asks - file) : [];
+  const text = titleRows.length * 19 + (subRows.length || n.asks || n.file ? Math.max(1, subRows.length) * 17 + 3 : 0) + (low ? 24 : 0);
   const height = Math.max(step ? 56 : 68, text + (step ? 18 : 24));
   return { titleRows, subRows, low, head: n.frame ? Math.max(62, height - 4) : height, width, height };
 }

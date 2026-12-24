@@ -83,6 +83,7 @@ const ICONS: Record<string, ReactNode> = {
   list: <path d="M9 6h11M9 12h11M9 18h11M4 6h.100M4 12h.100M4 18h.100" />,
   truck: <path d="M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z" />,
   service: <path d="M4 4h16v7H4zM4 13h16v7H4zM7.500 7.500v.100M7.500 16.500v.100M11 7.500h6M11 16.500h6" />,
+  file: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
   search: <path d="M10.500 18a7.500 7.500 0 100-15 7.500 7.500 0 000 15zM16 16l5 5" />,
 };
 const OF_KIND: Record<PartKind, string> = { start: 'queue', step: 'work', decision: 'check', end: 'end', stage: 'work', role: 'person', entry: 'list' };

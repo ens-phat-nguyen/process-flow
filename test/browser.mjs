@@ -6,10 +6,13 @@ import { resolve } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
 import { faults } from './geometry.mjs';
 
-const out = resolve('test/out/browser');
+// ENGINE=webkit runs one engine only, so that the three can run side by side, each in its own folder.
+const only = process.env.ENGINE;
+const out = resolve(`test/out/browser${only ? `-${only}` : ''}`);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-execFileSync('node', ['test/cases/make.mjs']);
+// Side by side, the cases are made once beforehand: two runs must not write them at the same time.
+if (!only) execFileSync('node', ['test/cases/make.mjs']);
 
 // The long case again, with ids that would be noticed if they showed anywhere.
 const long = JSON.parse(readFileSync('test/cases/good-long.json', 'utf8'));
@@ -35,7 +38,7 @@ for (const name of ['good-hall', 'good-adoption', 'good-hiring']) {
 }
 console.log('long case steps:', long.steps.length);
 
-for (const engine of [chromium, webkit, firefox]) {
+for (const engine of [chromium, webkit, firefox].filter((e) => !only || e.name() === only)) {
   const browser = await engine.launch();
   for (const name of names) {
     for (const [device, viewport] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
@@ -283,6 +286,79 @@ for (const engine of [chromium, webkit, firefox]) {
     await page.waitForSelector('.detail dt');
     assert.deepEqual(await broken(), [], `${where}: a label in the detail is broken inside a word`);
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('.facts dt, .facts dd, .detail dt, .detail dd')].filter((e) => e.getBoundingClientRect().right > e.closest('.panel, .body').getBoundingClientRect().right + 1).length), 0, `${where}: a fact runs out of its card`);
+    assert.deepEqual(wrong, [], where);
+    await context.close();
+    console.log('ok', where);
+  }
+
+  // A tab as a grid, and the text of files: in three widths, by pointer and by keyboard.
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+    const where = `${engine.name()} grid and files ${viewport.width}`;
+    const context = await browser.newContext({ viewport, offline: true });
+    const page = await context.newPage();
+    const wrong = [];
+    page.on('pageerror', (e) => wrong.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && wrong.push(m.text()));
+    page.on('request', (r) => /^(file|data):/.test(r.url()) || wrong.push(`request ${r.url()}`));
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('.page, .detail .body')].some((e) => e.scrollWidth > e.clientWidth + 1));
+
+    await page.goto(`file://${out}/good-grid.html#t1`);
+    await page.waitForSelector('table.grid');
+    assert.deepEqual(await page.locator('.grid thead th').allInnerTexts(), ['An', 'Binh', 'Chi', 'Dung'], where);
+    assert.deepEqual(await page.locator('.group-row').allInnerTexts(), ['Shared by several', 'Only An', 'Only Chi', 'Only Dung', 'Linked to none of them'], where);
+    assert.equal(await page.locator('.grid tbody tr:not(.group-row)').count(), 8, where);
+    assert.equal(await page.locator('.grid .dot').count(), 14, where);
+    assert.equal(await sideways(), false, `${where}: the page runs sideways`);
+    // Names stay while the columns slide.
+    const stays = await page.evaluate(async () => {
+      const wrap = document.querySelector('.grid-wrap');
+      const name = document.querySelector('.grid th[scope="row"]');
+      const before = name.getBoundingClientRect().left;
+      wrap.scrollLeft = 1000;
+      await new Promise((done) => requestAnimationFrame(done));
+      const moved = Math.abs(name.getBoundingClientRect().left - before);
+      wrap.scrollLeft = 0;
+      return moved;
+    });
+    assert.ok(stays < 1, `${where}: the names slide away`);
+    // A dot has words, is reached by the keyboard and opens the same panel as a card does.
+    const dot = page.getByRole('button', { name: 'Spiral mixer is linked to Binh' });
+    await dot.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.detail h2');
+    assert.match(await page.innerText('.detail'), /Spiral mixer[\s\S]*Binh/, where);
+    assert.ok(await page.locator('.grid tr.selected').count() === 1, where);
+    await page.keyboard.press('Escape');
+    await page.locator('.grid thead th button', { hasText: 'Chi' }).click();
+    await page.waitForFunction(() => document.querySelector('.detail h2')?.textContent === 'Chi');
+
+    for (const [name, columns] of [['good-grid-steps', 5], ['good-grid-stages', 3], ['good-grid-tab', 7]]) {
+      await page.goto(`file://${out}/${name}.html#t1`);
+      await page.waitForSelector('table.grid');
+      assert.equal(await page.locator('.grid thead th').count(), name === 'good-grid-tab' ? 8 : columns, `${where} ${name}`);
+      assert.equal(await sideways(), false, `${where} ${name}`);
+    }
+
+    // Files: the words are on the screen, and nothing in them ran, loaded or became a part of the page.
+    await page.goto(`file://${out}/files-shop.html`);
+    await page.waitForSelector('.react-flow__node');
+    await page.locator('.react-flow__node[data-id="a"] .head').click();
+    await page.waitForSelector('.detail .file');
+    await page.click('.read-file');
+    const text = await page.innerText('.detail');
+    assert.match(text, /What the file says[\s\S]*Copied from files\/open\/checklist\.md on \d{1,2} \w+ \d{4}\. This page does not change/, where);
+    assert.ok(text.includes('<script>window.hacked = 2</script>') && text.includes('onerror="window.hacked = 3"'), `${where}: HTML is not shown as words`);
+    assert.equal(await page.evaluate(() => window.hacked), undefined, `${where}: something in a file ran`);
+    assert.equal(await page.locator('.sheet img, .sheet script, .sheet a, .sheet iframe').count(), 0, where);
+    assert.ok((await page.locator('.sheet table td').count()) === 6 && (await page.locator('.sheet li.task').count()) === 5, `${where}: Markdown is not formatted`);
+    assert.equal(await page.evaluate(() => scrollY + document.querySelector('.app').scrollTop + document.body.scrollTop), 0, `${where}: the whole page moved`);
+    assert.equal(await sideways(), false, `${where}: the file runs sideways`);
+    await page.goto(`file://${out}/files-shop.html#flow`);
+    await page.locator('.react-flow__node[data-id="b"] .head').click();
+    await page.waitForSelector('.detail .file .plain-text');
+    assert.equal(await page.locator('.detail .file').count(), 2, where);
+    assert.ok((await page.innerText('.plain-text')).includes('<b>not bold</b>'), where);
+    assert.equal(await sideways(), false, `${where}: plain text runs sideways`);
     assert.deepEqual(wrong, [], where);
     await context.close();
     console.log('ok', where);

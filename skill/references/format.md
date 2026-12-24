@@ -100,13 +100,15 @@ Optional: leave `tabs` out unless SKILL.md says to add one.
 
 | Where | Fields |
 |---|---|
-| tab | `id`, `name` (30 characters at most), `question` (short, 60 at most), `icon`, `items` (at least one) |
-| item | `id`, `name`, `description`, `facts`, `links` |
+| tab | `id`, `name` (30 characters at most), `question` (short, 60 at most), `icon`, `items` (at least one), `grid` |
+| item | `id`, `name`, `description`, `facts`, `links`, `files` |
 | fact | `label`, `text`: both texts, also for numbers: `"2 cái"` |
 
 - `icon` is one of: `box`, `tool`, `book`, `bolt`, `bot` (software agent), `place`, `shield`, `money`, `warning`, `folder`, `list`, `truck`.
 - `links` is a list of texts. Each is the `id` of a step, a decision, a role or an item on **another** tab, or the exact words of a `stage`. Not a start or an end.
 - Write each link once, on the item. The page shows it from both sides.
+- `grid`: leave it out for cards. To show the tab as a grid, say what the columns are: `"roles"`, `"steps"`, `"stages"`, or the `id` of another tab. The dots come from `links`; write nothing twice. SKILL.md says when.
+- `files` (also on steps and decisions): only as in [files.md](files.md).
 - Every item needs a link of its own, or another item that links to it.
 - Item ids are different from all role and box ids.
 

@@ -270,3 +270,73 @@ dd .tags li { padding: 0 8px; background: var(--ground); border-radius: 4px; }
   .views a { max-width: min(220px, 100%); padding-inline: 8px; white-space: normal; }
   .views a b { white-space: nowrap; }
 }
+
+/* ---------- a tab as a grid ---------- */
+/* The page does not scroll: the grid does, so that the names across and down stay in view. */
+.page.gridpage { display: flex; flex-direction: column; overflow: hidden; }
+.gridpage > * { width: 100%; flex: none; }
+.gridpage > section { margin-bottom: 12px; }
+.gridpage > section p { margin: 0; }
+.gridpage > .grid-wrap { flex: 0 1 auto; min-height: 0; margin-inline: max(0px, (100% - 1180px) / 2) auto; width: fit-content; max-width: min(100%, 1180px); overflow: auto; background: #fff; border: 1px solid var(--border); border-radius: 8px; }
+.grid { border-collapse: separate; border-spacing: 0; }
+.grid th, .grid td { border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule); background: #fff; }
+.grid tr > :last-child { border-right: 0; }
+.grid button { overflow-wrap: break-word; }
+.grid thead th, .grid thead td { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); vertical-align: bottom; }
+.grid thead th { min-width: 96px; max-width: 132px; padding: 0; font-weight: 600; font-size: 13px; }
+.grid thead th button { display: block; width: 100%; padding: 8px 10px; text-align: center; }
+.grid thead td { left: 0; z-index: 3; }
+.grid thead td, .grid tbody tr:not(.group-row) th { border-right: 1px solid var(--line); }
+.grid tbody th[scope='row'] { position: sticky; left: 0; z-index: 1; min-width: 150px; max-width: 280px; padding: 0; text-align: left; font-weight: 550; }
+.grid th[scope='row'] button { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 40px; padding: 6px 12px; }
+.grid th button:hover { text-decoration: underline; }
+.grid button:focus-visible { outline-offset: -3px; }
+.grid tbody td { height: 40px; padding: 0; background: transparent; text-align: center; }
+.grid .dot { display: flex; width: 100%; height: 100%; min-height: 40px; align-items: center; justify-content: center; }
+.grid .dot span { width: 14px; height: 14px; border-radius: 50%; background: var(--main); }
+.grid .dot:hover span { outline: 3px solid #c6cbd3; }
+.grid .group-row th { padding: 6px 12px; text-align: left; background: var(--ground); font-size: 12px; font-weight: 700; color: var(--soft); border-right: 0; }
+.grid .group-row span { position: sticky; left: 12px; }
+/* The row and the column under the eye. */
+.grid tbody tr:not(.group-row):hover > *, .grid tbody tr:not(.group-row):focus-within > *, .grid thead th.at, .grid tbody td.at { background: #eef1f7; }
+.grid tbody tr.selected > *, .grid thead th.selected, .grid tbody td.selected { background: #e3e8fb; }
+.grid tr.selected th[scope='row'] { box-shadow: inset 3px 0 0 var(--ink); }
+@media (max-width: 760px) {
+  /* Names keep a readable size and stay on the left; the columns slide under them. */
+  .grid tbody th[scope='row'] { min-width: 128px; max-width: 148px; }
+  .grid thead th { min-width: 84px; font-size: 12px; }
+  .grid thead th button { padding: 8px 6px; }
+  .grid th[scope='row'] button { padding: 6px 10px; }
+  /* A shade at the right edge while there is more to slide to. */
+  .gridpage > .grid-wrap { background: linear-gradient(to right, #fff 30%, rgb(255 255 255 / 0)) right / 40px 100% no-repeat local, linear-gradient(to left, rgb(20 24 30 / 0.18), rgb(20 24 30 / 0)) right / 16px 100% no-repeat scroll, #fff; }
+  .grid thead th:last-child, .grid .group-row th { background-color: transparent; }
+}
+
+/* ---------- the text of a file ---------- */
+.read-file { margin-right: 8px; max-width: 100%; text-align: left; }
+.has-file { display: inline-flex; margin-left: auto; color: var(--soft); }
+.has-file + .asks { margin-left: 0; }
+.has-file .icon { width: 13px; height: 13px; }
+.person .icon[aria-label] { color: var(--soft); }
+.file { margin-top: 28px; border-top: 1px solid var(--border); scroll-margin-top: 8px; }
+.file:focus { outline: none; }
+.file > p { margin: 0 0 10px; }
+.sheet { max-width: 76ch; padding: 4px 18px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; line-height: 1.65; }
+.sheet h4, .sheet h5, .sheet h6 { margin: 20px 0 8px; font-size: 15px; line-height: 1.4; }
+.sheet h4 { font-size: 18px; }
+.sheet h5 { font-size: 16px; }
+.sheet p, .sheet ul, .sheet ol, .sheet pre, .sheet blockquote, .sheet .scroll { margin: 10px 0; }
+.sheet ul, .sheet ol { padding-left: 22px; }
+.sheet li > ul, .sheet li > ol { margin: 0; }
+.sheet li.task { list-style: none; margin-left: -20px; }
+.sheet pre { overflow-x: auto; padding: 10px 12px; background: var(--ground); border-radius: 6px; font-size: 13px; line-height: 1.5; }
+.sheet pre.plain-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; background: none; padding: 0; }
+.sheet code { font-size: 0.9em; background: var(--ground); border-radius: 4px; padding: 0 3px; }
+.sheet blockquote { padding-left: 12px; border-left: 3px solid var(--border); color: var(--soft); }
+.sheet .scroll { overflow-x: auto; }
+.sheet table { border-collapse: collapse; font-size: 14px; overflow-wrap: normal; }
+.sheet th, .sheet td { min-width: 80px; padding: 5px 9px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+.sheet hr { border: 0; border-top: 1px solid var(--border); }
+@media (max-width: 760px) {
+  .sheet { padding: 2px 12px; }
+}

@@ -1,5 +1,11 @@
 # Có gì thay đổi
 
+## 1.3.0 (2026-12-25)
+
+- Một trang có thể trình bày dạng bảng ô: các thứ xếp dọc, những gì chúng liên quan xếp ngang, chẳng hạn ai vận hành được máy nào. Bảng chỉ hiện khi có ích, hoặc khi bạn yêu cầu.
+- Có thể đưa một biểu mẫu, danh mục kiểm tra hay tệp chữ khác vào ngay trong trang, người đọc không phải đi tìm.
+- Trước khi đưa vào thứ gì có vẻ nhạy cảm, bạn được hỏi trước. Ai có trang này đều đọc được mọi thứ trong đó.
+
 ## 1.2.0 (2026-12-25)
 
 - Vẽ được những việc làm cùng lúc, chẳng hạn hai nhóm cùng kiểm tra một yêu cầu, và chỗ phải chờ cả hai xong.

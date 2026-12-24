@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "lang": "en",
+  "title": "Opening the bakery each morning",
+  "summary": "From the baker arriving at 4 in the morning to the door opening",
+  "roles": [
+    {
+      "id": "tho",
+      "name": "Baker"
+    },
+    {
+      "id": "phu",
+      "name": "Kitchen hand"
+    },
+    {
+      "id": "ban",
+      "name": "Shop assistant"
+    },
+    {
+      "id": "chu",
+      "name": "Owner"
+    }
+  ],
+  "starts": [
+    {
+      "id": "den",
+      "name": "4 a.m., the baker arrives"
+    }
+  ],
+  "steps": [
+    {
+      "id": "tron",
+      "name": "Mix the dough",
+      "role": "tho",
+      "stage": "Mix, rise and bake"
+    },
+    {
+      "id": "u",
+      "name": "Let the dough rise",
+      "role": "tho",
+      "stage": "Mix, rise and bake"
+    },
+    {
+      "id": "nuong",
+      "name": "Bake the bread",
+      "role": "tho",
+      "stage": "Mix, rise and bake"
+    },
+    {
+      "id": "cat",
+      "name": "Slice the bread",
+      "role": "phu",
+      "stage": "Slice and pack"
+    },
+    {
+      "id": "goi",
+      "name": "Pack the bread",
+      "role": "phu",
+      "stage": "Slice and pack"
+    },
+    {
+      "id": "caphe",
+      "name": "Make the coffee",
+      "role": "ban",
+      "stage": "Coffee, change and opening"
+    },
+    {
+      "id": "tien",
+      "name": "Count the change",
+      "role": "ban",
+      "stage": "Coffee, change and opening",
+      "tools": [
+        "Till"
+      ],
+      "mayAsk": "If there is not enough change, call the owner"
+    },
+    {
+      "id": "mo",
+      "name": "Open the door",
+      "role": "ban",
+      "stage": "Coffee, change and opening",
+      "timeLimit": "At 6 o'clock",
+      "rules": [
+        "Go through the task sheet before opening"
+      ],
+      "files": [
+        {
+          "file": "bakery/opening-tasks.md",
+          "name": "opening-tasks.md",
+          "copied": "2026-12-25"
+        }
+      ]
+    }
+  ],
+  "ends": [
+    {
+      "id": "xong",
+      "name": "The shop is open"
+    }
+  ],
+  "connections": [
+    {
+      "from": "den",
+      "to": "tron"
+    },
+    {
+      "from": "tron",
+      "to": "u"
+    },
+    {
+      "from": "u",
+      "to": "nuong"
+    },
+    {
+      "from": "nuong",
+      "to": "cat"
+    },
+    {
+      "from": "cat",
+      "to": "goi"
+    },
+    {
+      "from": "goi",
+      "to": "caphe"
+    },
+    {
+      "from": "caphe",
+      "to": "tien"
+    },
+    {
+      "from": "tien",
+      "to": "mo"
+    },
+    {
+      "from": "mo",
+      "to": "xong"
+    }
+  ],
+  "tabs": [
+    {
+      "id": "may",
+      "name": "Machines",
+      "question": "Who can use which machine?",
+      "icon": "tool",
+      "grid": "roles",
+      "items": [
+        {
+          "id": "maytron",
+          "name": "Mixer",
+          "links": [
+            "tho",
+            "phu",
+            "tron"
+          ]
+        },
+        {
+          "id": "tuu",
+          "name": "Proofing cabinet",
+          "links": [
+            "tho",
+            "phu",
+            "u"
+          ]
+        },
+        {
+          "id": "lo",
+          "name": "Oven",
+          "links": [
+            "tho",
+            "chu",
+            "nuong"
+          ]
+        },
+        {
+          "id": "maycat",
+          "name": "Bread slicer",
+          "links": [
+            "phu",
+            "ban",
+            "cat"
+          ]
+        },
+        {
+          "id": "mayhan",
+          "name": "Bag sealer",
+          "links": [
+            "phu",
+            "goi"
+          ]
+        },
+        {
+          "id": "maycf",
+          "name": "Coffee machine",
+          "links": [
+            "ban",
+            "chu",
+            "caphe"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -2,10 +2,12 @@
 """Checks the data of a process and writes the page. No packages. flow.mjs does exactly the same.
 
   python3 flow.py check data.json
-  python3 flow.py build data.json [-o page.html]
+  python3 flow.py build data.json [-o page.html] [--refresh] [--allow=code,code]
   python3 flow.py extract page.html [-o data.json]
   python3 flow.py --version
 """
+import datetime
+import hashlib
 import json
 import os
 import re
@@ -21,14 +23,15 @@ KEYS = {
     'roles': ['id', 'name', 'about', 'kind'],
     'stages': ['name', 'about', 'lead'],
     'starts': ['id', 'name', 'description'],
-    'steps': ['id', 'name', 'role', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'needsPerson', 'mayAsk', 'waitsForAll'],
-    'decisions': ['id', 'name', 'decider', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'mayAsk', 'outcomes', 'waitsForAll'],
+    'steps': ['id', 'name', 'role', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'needsPerson', 'mayAsk', 'waitsForAll', 'files'],
+    'decisions': ['id', 'name', 'decider', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'mayAsk', 'outcomes', 'waitsForAll', 'files'],
     'ends': ['id', 'name', 'description', 'waitsForAll'],
     'outcomes': ['label', 'to', 'when', 'loop', 'limit'],
     'connections': ['from', 'to', 'label', 'when', 'loop', 'limit'],
-    'tabs': ['id', 'name', 'question', 'icon', 'items'],
-    'things': ['id', 'name', 'description', 'facts', 'links'],
+    'tabs': ['id', 'name', 'question', 'icon', 'grid', 'items'],
+    'things': ['id', 'name', 'description', 'facts', 'links', 'files'],
     'facts': ['label', 'text'],
+    'files': ['file', 'name', 'from', 'copied', 'partial', 'key', 'allowed'],
 }
 ICONS = ['box', 'tool', 'book', 'bolt', 'bot', 'place', 'shield', 'money', 'warning', 'folder', 'list', 'truck']
 BUILT_IN = ['flow', 'people', 'roles', 'vai trò', 'rules', 'rules and decisions', 'quy trình', 'con người', 'quy tắc', 'quy tắc và quyết định']
@@ -39,6 +42,7 @@ def nfc(s):
 LISTS = ['inputs', 'outputs', 'tools', 'rules']
 ROLE_KINDS = ['person', 'service', 'agent']
 ITEMS = ['starts', 'steps', 'decisions', 'ends']
+GRID_OF = ['roles', 'steps', 'stages']
 
 
 class Bad(Exception):
@@ -133,7 +137,8 @@ def is_whole(v):
     return not isinstance(v, bool) and isinstance(v, (int, float)) and v == int(v)
 
 
-def check(data):
+def check(data, notes=None):
+    notes = [] if notes is None else notes
     problems = []
 
     def add(path, what):
@@ -226,6 +231,22 @@ def check(data):
             if isinstance(rid, str) and v.index(rid) < i:
                 add('%s.%s[%d]' % (path, key, i), '"%s" is named twice.' % rid)
 
+    # A file is a path, or, after "extract", an object that says where the copy is and when it was made.
+    def files(obj, path):
+        if 'files' not in obj:
+            return
+        if not isinstance(obj['files'], list):
+            return add(path + '.files', 'must be a list of file paths, for example ["forms/leave.md"].')
+        for i, f in enumerate(obj['files']):
+            at = '%s.files[%d]' % (path, i)
+            if isinstance(f, str):
+                if not f.strip():
+                    add(at, 'is empty. Write the path of the file.')
+            elif not isinstance(f, dict) or not isinstance(f.get('file'), str) or not f['file'].strip():
+                add(at, 'must be the path of a file in quotes, or { "file": "...", "name": "..." }.')
+            else:
+                keys(f, 'files', at)
+
     items = {}
     every = []
     stages = set()
@@ -276,6 +297,8 @@ def check(data):
                 items[iid] = item
                 every.append(item)
             text(x, 'description', path, False)
+            if 'files' in KEYS[kind]:
+                files(x, path)
             if 'waitsForAll' in KEYS[kind] and 'waitsForAll' in x:
                 if not isinstance(x['waitsForAll'], bool):
                     add(path + '.waitsForAll', 'must be true or false.')
@@ -450,6 +473,7 @@ def check(data):
             else:
                 things[xid] = thing
             text(x, 'description', p, False)
+            files(x, p)
             if 'facts' in x and not isinstance(x['facts'], list):
                 add(p + '.facts', 'must be a list like [{"label": "...", "text": "..."}].')
             else:
@@ -489,6 +513,54 @@ def check(data):
     for thing in things.values():
         if not thing['written'] and thing['id'] not in linked:
             add(thing['path'], '%s is linked to nothing. Add to its "links" the id of the step where it is used, or remove it.' % thing['label'])
+
+    # A tab shown as a grid: its things down the side, one kind of thing across, a dot where they are linked.
+    stage_of = {}
+    for kind in ('steps', 'decisions'):
+        for x in data[kind] if isinstance(data.get(kind), list) else []:
+            if isinstance(x, dict) and isinstance(x.get('stage'), str) and x['stage'].strip() and isinstance(x.get('id'), str):
+                stage_of[x['id']] = nfc(x['stage'].strip())
+    for tab, path in tabs:
+        if 'grid' not in tab:
+            continue
+        of = tab['grid']
+        other = next((p for o, p in tabs if o is not tab and isinstance(o.get('id'), str) and o['id'] == of), None)
+        if of not in GRID_OF and not other:
+            add(path + '.grid', 'must be what the columns are: %s, or the id of another tab.' % ', '.join('"%s"' % g for g in GRID_OF))
+            continue
+        if problems:
+            continue
+        rows = [t for t in things.values() if t['tab'] == path]
+
+        def of_column(i):
+            if of == 'roles':
+                return [i] if i in roles else []
+            if of == 'steps':
+                return [i] if i in items else []
+            if of == 'stages':
+                got = stage_of.get(i) or (nfc(i) if nfc(i) in stage_words else None)
+                return [got] if got else []
+            return [i] if i in things and things[i]['tab'] == other else []
+
+        used = set()
+        shared = 0
+        for row in rows:
+            linked = set()
+            for to, _ in row['links']:
+                linked.update(of_column(to))
+            # A link written on the other tab counts the same.
+            if other:
+                for t in things.values():
+                    if t['tab'] == other and any(to == row['id'] for to, _ in t['links']):
+                        linked.add(t['id'])
+            used |= linked
+            if len(linked) > 1:
+                shared += 1
+        name = tab['name'].strip() if isinstance(tab.get('name'), str) else ''
+        if not used:
+            add(path + '.grid', 'no item of "%s" is linked to any of the columns, so the grid would be empty. Add the links, or remove "grid" to show cards.' % name)
+        elif len(rows) < 4 or len(used) < 3 or shared < 2:
+            notes.append('Note: the grid of "%s" is nearly empty: %d rows, %d columns with a dot, %d rows linked to more than one. A grid is worth it from 4 rows, 3 columns and 2 rows linked to more than one. Unless the person asked for a grid, remove "grid" so that the tab shows cards. If they asked, keep it and tell them it is nearly empty.' % (name, len(rows), len(used), shared))
 
     # The page must never show an internal code.
     codes = [c for c in list(items) + list(roles) + list(things) if len(c) >= 3 and re.search(r'[0-9_-]', c)]
@@ -564,6 +636,229 @@ def together(add, every, items, links, splits):
                 add(l['path'], 'this way goes back from %s into another of the ways that run at the same time. Lead it back to %s or a box before it.' % (name(l['from']), name(s['from'])))
 
 
+# ---------- files put into the page ----------
+# The tool copies the text itself. Nothing in a file is run or rewritten, and a file with what looks like
+# sensitive data stops the build until the person has agreed to exactly that.
+FILE_MAX = 200 * 1024
+TOTAL_MAX = 600 * 1024
+
+PLAIN_WORDS = ['string', 'none', 'null', 'true', 'false', 'required', 'optional', 'hidden', 'here', 'your', 'the', 'xxxx', 'xxxxxx', 'xxxxxxxx', 'changeme', 'redacted']
+
+
+def digits(s):
+    return re.sub(r'[^0-9]', '', s)
+
+
+def luhn(s):
+    total = 0
+    for i, c in enumerate(reversed(digits(s))):
+        n = int(c) * (2 if i % 2 else 1)
+        total += n - 9 if n > 9 else n
+    return total % 10 == 0
+
+
+def secret(v, rest):
+    return re.sub(r'[.,;:)]+\Z', '', v.lower()) not in PLAIN_WORDS and bool(re.search(r'[0-9!@#%^&+=?_]', v) or re.match(r'["\'`*.,;)]*[ \t]*\Z', rest))
+
+
+def mail(v, rest):
+    return not re.search(r'(@|\.)example(\.(com|org|net))?\Z', v, re.I)
+
+
+def phone(v, rest):
+    return 9 <= len(digits(v)) <= 15
+
+
+# Kinds from the most to the least certain: what one kind has taken, a later one leaves. Group 1 is the value.
+SENSITIVE = [(k, re.compile(p, f), ok) for k, p, f, ok in [
+    ('a private key', r'(-----BEGIN [A-Z ]*PRIVATE KEY-----)', 0, None),
+    ('a key or token', r'(?<![A-Za-z0-9])(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}|[sr]k_live_[A-Za-z0-9]{16,})', 0, None),
+    ('a key or token', r'[Bb]earer[ \t]+([A-Za-z0-9._-]{20,})', 0, None),
+    ('an address with a password in it', r'(?<![A-Za-z0-9+.-])([A-Za-z][A-Za-z0-9+.-]*://[^ \t/:@]+:[^ \t/@]+@[^ \t"\')]+)', 0, None),
+    ('a password or secret', r'(?:password|passwd|pwd|passcode|pin code|secret|api[_ -]?key|access[_ -]?key|client[_ -]?secret|token|mật khẩu|mat khau|mã pin)[A-Za-z0-9_]*["\'`*]*[ \t]*(?:(?:[ \t]+[^ \t:=]{1,12}){0,2}?[ \t]*[:=]|[ \t]+(?:is|là)[ \t])[ \t]*["\'`*]*([^ \t"\'`<>{}$*|]{4,})', re.I, secret),
+    ('a private system address', r'(?<![0-9.])((?:10\.[0-9]{1,3}|192\.168|172\.(?:1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3})(?![0-9])', 0, None),
+    ('a private system address', r'(https?://[A-Za-z0-9.-]+\.(?:internal|local|lan|corp|intranet)(?![A-Za-z0-9-])[^ \t"\')]*)', 0, None),
+    ('a private system address', r'(?<![A-Za-z0-9.@-])([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:internal|corp|intranet))(?![A-Za-z0-9.-])', 0, None),
+    ('an email address', r'(?<![A-Za-z0-9._%+-])([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})', 0, mail),
+    ('a bank or card number', r'(?<![0-9A-Za-z])([0-9](?:[ -]?[0-9]){12,18})(?![0-9A-Za-z])', 0, lambda v, rest: luhn(v)),
+    ('a bank or card number', r'(?<![0-9A-Za-z])([A-Z]{2}[0-9]{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?)(?![0-9A-Za-z])', 0, None),
+    ('a bank or card number', r'(?:account(?: number| no\.?)?|a/c|stk|số tài khoản|so tai khoan)[^0-9\n]{0,12}([0-9][0-9 .-]{4,}[0-9])', re.I, None),
+    ('an identity number', r'(?<![0-9-])([0-9]{3}-[0-9]{2}-[0-9]{4})(?![0-9-])', 0, None),
+    ('an identity number', r'(?:cccd|cmnd|căn cước|chứng minh|passport|hộ chiếu|identity(?: card)?(?: number)?|national id|social security|tax id|mã số thuế)[^0-9\n]{0,15}([0-9][0-9 .-]{6,}[0-9])', re.I, None),
+    ('a phone number', r'(?<![0-9A-Za-z.+-])(\+[0-9]{1,3}[ .-]?(?:\([0-9]{1,4}\)[ .-]?)?[0-9]{2,4}(?:[ .-]?[0-9]{2,4}){1,3}|0[0-9]{2,3}(?:[ .-]?[0-9]{3,4}){2})(?![0-9A-Za-z-])', 0, phone),
+]]
+
+
+def sha(s):
+    return hashlib.sha1(s.encode('utf-8', 'replace')).hexdigest()
+
+
+def sensitive(text, key):
+    """What in one file looks sensitive: each value once, with its lines. The code names that value in that file."""
+    found = {}
+    for n, line in enumerate(nfc(text).split('\n')):
+        taken = []
+        for kind, pattern, ok in SENSITIVE:
+            for m in pattern.finditer(line):
+                at, end = m.span(1)
+                if any(at < b and a < end for a, b in taken) or (ok and not ok(m.group(1), line[end:])):
+                    continue
+                taken.append((at, end))
+                code = sha('%s\0%s\0%s' % (key, kind, m.group(1)))[:8]
+                f = found.setdefault(code, {'code': code, 'kind': kind, 'lines': []})
+                if n + 1 not in f['lines']:
+                    f['lines'].append(n + 1)
+    return sorted(found.values(), key=lambda f: f['lines'][0])
+
+
+def file_lists(data):
+    """Every list of files in the data, with where it is written."""
+    out = []
+
+    def each(lst, path):
+        for i, x in enumerate(lst if isinstance(lst, list) else []):
+            if isinstance(x, dict) and isinstance(x.get('files'), list):
+                out.append((x, '%s[%d]' % (path, i)))
+
+    each(data.get('steps'), 'steps')
+    each(data.get('decisions'), 'decisions')
+    for n, tab in enumerate(data['tabs'] if isinstance(data.get('tabs'), list) else []):
+        if isinstance(tab, dict):
+            each(tab.get('items'), 'tabs[%d].items' % n)
+    return out
+
+
+def relative(f):
+    return not re.match(r'([\\/~]|[A-Za-z]:)', f) and '..' not in re.split(r'[\\/]', f)
+
+
+def base(f):
+    return os.path.basename(f.replace('\\', '/').rstrip('/'))
+
+
+def embedded(source):
+    start = source.find(SLOT)
+    if start < 0:
+        return 'null'
+    return source[start + len(SLOT):source.find(END, start + len(SLOT))].strip()
+
+
+def earlier(page):
+    """The copies already in the page that is about to be written again."""
+    old = {}
+    try:
+        data = json.loads(embedded(read(page)))
+        for x, _ in file_lists(data):
+            for f in x['files']:
+                if isinstance(f, dict) and isinstance(f.get('text'), str):
+                    old[f.get('key')] = f
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    return old
+
+
+def gather(data, folder, page, refresh, allow):
+    """Puts the text of every named file into the data."""
+    problems = []
+    asks = []
+    names = []
+    old = earlier(page)
+    seen = set()
+    total = 0
+
+    def take(spec, at):
+        nonlocal total
+        given = {'file': spec} if isinstance(spec, str) else spec
+        file = given['file'].strip()
+        key = given['key'] if isinstance(given.get('key'), str) and given['key'] else sha(file)[:10]
+        kept = old.get(key) if isinstance(spec, str) and not refresh else None
+        entry = dict(kept) if kept else None
+        if not entry:
+            full = os.path.join(folder, file)
+            try:
+                if not os.path.isfile(full):
+                    raise OSError
+                size = os.path.getsize(full)
+                if size > FILE_MAX:
+                    problems.append('%s: "%s" is %d KB; one file may be %d KB at most. Leave it out, or make a shorter copy and use that. Tell the person.' % (at, file, -(-size // 1024), FILE_MAX // 1024))
+                    return None
+                with open(full, 'rb') as f:
+                    raw = f.read()
+            except (OSError, ValueError):
+                problems.append('%s: there is no file "%s" (looked from the folder of the data file). Ask the person where it is, or leave it out and say so.' % (at, file))
+                return None
+            try:
+                text = raw.decode('utf-8')
+            except UnicodeDecodeError:
+                text = '\0'
+            if text.startswith('\ufeff'):
+                text = text[1:]
+            if '\0' in text or text.startswith('%PDF'):
+                problems.append('%s: "%s" is not a text file (a PDF, a Word file, a picture and the like cannot go in). Make a text or Markdown copy with the same words, or leave it out and say so.' % (at, file))
+                return None
+            name = given['name'].strip() if isinstance(given.get('name'), str) and given['name'].strip() else base(file)
+            # Where it came from is shown only when it says nothing about the computer.
+            source = given['from'] if isinstance(given.get('from'), str) else (file if 'name' not in given and relative(file) else None)
+            entry = {'name': name}
+            if source and source != name:
+                entry['from'] = source
+            entry['key'] = key
+            entry['copied'] = given['copied'] if isinstance(given.get('copied'), str) else datetime.date.today().isoformat()
+            if given.get('partial') is True:
+                entry['partial'] = True
+            entry['text'] = re.sub(r'\r\n?', '\n', text)
+        label = entry.get('from') or entry['name']
+        total += len(entry['text'].encode('utf-8', 'replace'))
+        names.append(label)
+        agreed = set(allow)
+        for more in (given.get('allowed'), (old.get(key) or {}).get('allowed'), entry.get('allowed')):
+            if isinstance(more, list):
+                agreed.update(c for c in more if isinstance(c, str))
+        found = sensitive(entry['text'], key)
+        if key not in seen:
+            asks.extend('%s, line %s: %s [code %s]' % (label, ', '.join(map(str, f['lines'])), f['kind'], f['code']) for f in found if f['code'] not in agreed)
+        seen.add(key)
+        yes = [f['code'] for f in found if f['code'] in agreed]
+        entry.pop('allowed', None)
+        text = entry.pop('text')
+        if yes:
+            entry['allowed'] = yes
+        entry['text'] = text
+        return entry
+
+    for x, path in file_lists(data):
+        x['files'] = [take(spec, '%s.files[%d]' % (path, i)) for i, spec in enumerate(x['files'])]
+    if total > TOTAL_MAX:
+        problems.append('files: together they are %d KB; a page may hold %d KB. Keep the ones the person needs most and say which you left out.' % (-(-total // 1024), TOTAL_MAX // 1024))
+    return problems, asks, list(dict.fromkeys(names))
+
+
+def unpack(data, to):
+    """The data of a page back as files: the text of each copy beside the data, so that nothing has to be typed again."""
+    folder = re.sub(r'\.json\Z', '', to, flags=re.I) + '-files'
+    n = 0
+    for x, _ in file_lists(data):
+        for i, f in enumerate(x['files']):
+            if not isinstance(f, dict) or not isinstance(f.get('text'), str):
+                continue
+            os.makedirs(folder, exist_ok=True)
+            n += 1
+            name = '%d-%s' % (n, base(str(f.get('name'))))
+            write(os.path.join(folder, name), f['text'])
+            entry = {'file': '%s/%s' % (base(folder), name), 'name': f.get('name')}
+            entry.update({k: v for k, v in f.items() if k not in ('text', 'name')})
+            x['files'][i] = entry
+    return n
+
+
+def numbered(lst):
+    return '\n'.join('%d. %s' % (i + 1, p) for i, p in enumerate(lst))
+
+
+def dump(data):
+    return json.dumps(data, ensure_ascii=False, indent=1)
+
+
 def escape_html(s):
     return re.sub(r'[&<>"\']', lambda m: '&#%d;' % ord(m.group(0)), s)
 
@@ -588,45 +883,62 @@ def version():
     return re.search(r'^  version: "([^"]+)"', read(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'SKILL.md')), re.M).group(1)
 
 
-def main(args):
-    if args[:1] == ['--version']:
+def main(argv):
+    if argv[:1] == ['--version']:
         stop(0, version())
+    refresh = '--refresh' in argv
+    allow = [c for a in argv if a.startswith('--allow=') for c in a[8:].split(',') if c]
+    args = [a for a in argv if a != '--refresh' and not a.startswith('--allow=')]
     command, source_path, flag, output = (args + [None] * 4)[:4]
     if command not in ('check', 'build', 'extract') or not source_path or (flag is not None and (flag != '-o' or not output)):
-        stop(2, 'Usage: check <data.json> | build <data.json> [-o <page.html>] | extract <page.html> [-o <data.json>]')
+        stop(2, 'Usage: check <data.json> | build <data.json> [-o <page.html>] [--refresh] [--allow=code,code] | extract <page.html> [-o <data.json>]')
     try:
         source = read(source_path)
     except OSError:
         stop(2, 'Cannot read %s' % source_path)
     if command == 'extract':
-        start = source.find(SLOT)
-        end = source.find(END, start + len(SLOT))
-        body = 'null' if start < 0 else source[start + len(SLOT):end].strip()
+        body = embedded(source)
         if body == 'null':
             stop(1, '%s holds no process data.' % source_path)
         to = output or re.sub(r'\.html?\Z', '', source_path, flags=re.I) + '.json'
+        try:
+            data = json.loads(body)
+        except ValueError:
+            data = None
+        if isinstance(data, dict) and unpack(data, to):
+            body = dump(data)
         write(to, body + '\n')
         stop(0, 'Wrote %s' % os.path.abspath(to))
     bad = syntax(source)
     if bad:
         stop(1, '%s is not valid JSON: line %d, column %d: expected %s.' % ((source_path,) + bad))
     data = json.loads(source)
-    problems = check(data)
+    notes = []
+    problems = check(data, notes)
+    to = output or re.sub(r'\.(json|txt)\Z', '', source_path, flags=re.I) + '.html'
+    with_files = not problems and any(x['files'] for x, _ in file_lists(data))
+    names = []
+    if with_files:
+        more, asks, names = gather(data, os.path.dirname(os.path.abspath(source_path)), to, refresh, allow)
+        problems.extend(more)
+        if not problems and asks:
+            stop(3, 'Not built: what goes into the page may be sensitive, and anyone who gets the page can read it.\n%s\nAsk the person in plain words what each one is and whether to keep it, leave that part out, or leave the file out. Do not repeat the value. After a yes, build again with --allow= and the codes they agreed to, and no others.' % numbered(asks))
     if problems:
-        stop(1, '%d problem(s). Fix them in %s and run again.\n%s' % (len(problems), source_path, '\n'.join('%d. %s' % (i + 1, p) for i, p in enumerate(problems))))
+        stop(1, '%d problem(s). Fix them in %s and run again.\n%s' % (len(problems), source_path, numbered(problems)))
+    said = notes + (['Files in the page: %s. Tell the person.' % ', '.join(names)] if names else [])
     if command == 'check':
-        stop(0, 'OK: no problems.')
+        stop(0, '\n'.join(['OK: no problems.'] + said))
     template = read(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'page.html'))
     empty = SLOT + 'null' + END
     if empty not in template:
         stop(2, 'assets/page.html has no empty place for data.')
     # With every "<" escaped, the data cannot end the element it sits in.
+    body = dump(data) if with_files else source.strip()
     page = template.replace('<html lang="vi">', '<html lang="%s">' % data['lang'], 1)
     page = page.replace('<title></title>', '<title>%s</title>' % escape_html(data['title'].strip()), 1)
-    page = page.replace(empty, SLOT + source.strip().replace('<', '\\u003c') + END, 1)
-    to = output or re.sub(r'\.(json|txt)\Z', '', source_path, flags=re.I) + '.html'
+    page = page.replace(empty, SLOT + body.replace('<', '\\u003c') + END, 1)
     write(to, page)
-    stop(0, 'Wrote %s' % os.path.abspath(to))
+    stop(0, '\n'.join(['Wrote %s' % os.path.abspath(to)] + said))
 
 
 if __name__ == '__main__':

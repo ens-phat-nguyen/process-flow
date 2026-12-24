@@ -45,9 +45,14 @@ const BoxView = memo(({ data: { node, selected, faded } }: NodeProps<BoxNode>) =
           <span className="title rows">{rows(node.titleRows)}</span>
           {pill && !node.low ? pill : node.fact && <span className="fact">{node.fact}</span>}
         </span>
-        {(node.subRows.length > 0 || node.asks) && (
+        {(node.subRows.length > 0 || node.asks || node.file) && (
           <span className="line sub">
             <span className="subtitle rows">{rows(node.subRows)}</span>
+            {node.file && (
+              <span className="has-file">
+                <Icon name="file" label={t.hasFile} />
+              </span>
+            )}
             {node.asks && (
               <span className="asks">
                 <Icon name="person" label={small ? t.mayAsk : undefined} />

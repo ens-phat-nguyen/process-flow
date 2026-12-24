@@ -38,7 +38,7 @@
     <p lang="vi" class="lead">Kể cho AI của bạn một quy trình bất kỳ. Nó hỏi vài câu rồi đưa bạn một trang sơ đồ bấm xem được, mở được khi không có mạng.</p><p lang="en" class="lead">Tell your AI about any process. It asks a few questions and hands you one page with a clickable diagram that works offline.</p>
     <p class="actions">
       <span class="download"><a class="button" href="process-flow.zip" download><span lang="vi">Tải skill (.zip)</span><span lang="en">Download the skill (.zip)</span></a>
-        <a class="version" lang="vi" href="changes.vi.txt">Phiên bản <span class="number">1.2.0</span>: có gì thay đổi</a><a class="version" lang="en" href="changes.txt">Version <span class="number">1.2.0</span>: what changed</a></span>
+        <a class="version" lang="vi" href="changes.vi.txt">Phiên bản <span class="number">1.3.0</span>: có gì thay đổi</a><a class="version" lang="en" href="changes.txt">Version <span class="number">1.3.0</span>: what changed</a></span>
       <a class="button ghost" href="#examples"><span lang="vi">Xem ví dụ</span><span lang="en">See the examples</span></a>
     </p>
   </div>
@@ -76,7 +76,7 @@
 <div class="spine" aria-hidden="true"></div>
 <section class="examples" id="examples" aria-labelledby="h-ex">
   <h2 id="h-ex"><span lang="vi">Lời gõ vào, sơ đồ nhận ra</span><span lang="en">Words in, diagrams out</span></h2>
-  <p lang="vi" class="sub">Thời gian đo với Claude Sonnet, mức vừa, mỗi ví dụ một lần, đưa đủ thông tin ngay, tính đến lúc có tệp. Trả lời câu hỏi thì tốn thêm thời gian.</p><p lang="en" class="sub">Times measured with Claude Sonnet at medium effort, one run each, all information given at once, until the file was ready. Answering questions adds time. The five timed runs were typed in Vietnamese; their English versions are translations.</p>
+  <p lang="vi" class="sub">Thời gian đo với Claude Sonnet, mức vừa, mỗi ví dụ một lần, đưa đủ thông tin ngay, tính đến lúc có tệp. Trả lời câu hỏi thì tốn thêm thời gian.</p><p lang="en" class="sub">Times measured with Claude Sonnet at medium effort, one run each, all information given at once, until the file was ready. Answering questions adds time. The six timed runs were typed in Vietnamese; their English versions are translations.</p>
   <article class="example" id="ex-leave">
   <div class="ex-words">
     <p class="level"><span lang="vi">Đơn giản</span><span lang="en">Simple</span></p>
@@ -160,6 +160,23 @@
   <div class="ex-shot">
     <a lang="vi" href="examples/complaints-en.html"><img src="media/preview-complaints-en.jpg" width="960" height="720" loading="lazy" alt="Sơ đồ: Xử lý khiếu nại của khách"><span class="open">Mở cả trang (tiếng Anh)</span></a>
     <a lang="en" href="examples/complaints-en.html"><img src="media/preview-complaints-en.jpg" width="960" height="720" loading="lazy" alt="Diagram: Handling customer complaints"><span class="open">Open the full page</span></a>
+  </div>
+</article>
+<article class="example" id="ex-bakery">
+  <div class="ex-words">
+    <p class="level"><span lang="vi">Có bảng ai dùng máy nào và tờ việc</span><span lang="en">With a who-uses-what grid and a checklist</span></p>
+    <h3><span lang="vi">Mở tiệm bánh mỗi sáng</span><span lang="en">Opening a bakery in the morning</span></h3>
+    <h4><span lang="vi">Lời đã gõ</span><span lang="en">What was typed</span></h4>
+    <details class="typed">
+      <summary><span lang="vi">Xem toàn bộ lời đã gõ</span><span lang="en">Read everything that was typed</span></summary>
+      <div class="said" lang="vi"><p>Vẽ giúp mình việc mở tiệm bánh mỗi sáng. Không cần hỏi thêm, mình kể hết đây.</p><p>Bốn giờ sáng thợ bánh đến tiệm, trộn bột bằng máy trộn, ủ bột trong tủ ủ, rồi nướng trong lò. Bánh chín thì phụ bếp cắt bằng máy cắt lát và đóng gói bằng máy hàn túi. Sau đó người bán hàng pha cà phê, đếm tiền lẻ trong két và mở cửa. Trước khi mở cửa, người bán hàng làm theo tờ việc cần làm trong tệp viec-mo-cua.md, mình muốn đọc được nó ngay trong trang.</p><p>Ai dùng được máy nào: máy trộn thì thợ bánh và phụ bếp; tủ ủ thì thợ bánh và phụ bếp; lò nướng thì thợ bánh và chủ tiệm; máy cắt lát thì phụ bếp và người bán hàng; máy hàn túi thì phụ bếp; máy pha cà phê thì người bán hàng và chủ tiệm.</p></div><div class="said" lang="en"><p>Draw how we open the bakery each morning. No need to ask anything, here is all of it.</p><p>At four in the morning the baker comes in, mixes the dough in the mixer, lets it rise in the proofing cabinet and bakes it in the oven. When the bread is done, the kitchen hand slices it with the bread slicer and packs it with the bag sealer. Then the shop assistant makes coffee, counts the change in the till and opens the door. Before opening, the shop assistant goes through the task sheet in the file opening-tasks.md, and I want to be able to read it right in the page.</p><p>Who can use which machine: the mixer, the baker and the kitchen hand; the proofing cabinet, the baker and the kitchen hand; the oven, the baker and the owner; the bread slicer, the kitchen hand and the shop assistant; the bag sealer, the kitchen hand; the coffee machine, the shop assistant and the owner.</p></div>
+    </details>
+    <p lang="vi" class="time">Máy làm xong trong <strong>32 giây</strong></p><p lang="en" class="time">Ready in <strong>32 seconds</strong></p>
+    <p lang="vi" class="note">Tờ việc nằm ngay trong trang, ở bước mở cửa. Ai có trang này đều đọc được mọi thứ trong đó.</p><p lang="en" class="note">The checklist sits inside the page, at the opening step. Anyone who gets the page can read everything in it.</p>
+  </div>
+  <div class="ex-shot">
+    <a lang="vi" href="examples/bakery-vi.html#t1"><img src="media/preview-bakery-vi.jpg" width="960" height="720" loading="lazy" alt="Thẻ Máy móc của sơ đồ tiệm bánh: bảng ai dùng được máy nào"><span class="open">Mở cả trang</span></a>
+    <a lang="en" href="examples/bakery-en.html#t1"><img src="media/preview-bakery-en.jpg" width="960" height="720" loading="lazy" alt="The Machines tab of the bakery page: a grid of who can use which machine"><span class="open">Open the full page</span></a>
   </div>
 </article>
 <article class="example" id="ex-password">

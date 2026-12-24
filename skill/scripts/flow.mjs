@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Checks the data of a process and writes the page. No packages. flow.py does exactly the same.
 //   node flow.mjs check data.json
-//   node flow.mjs build data.json [-o page.html]
+//   node flow.mjs build data.json [-o page.html] [--refresh] [--allow=code,code]
 //   node flow.mjs extract page.html [-o data.json]
 //   node flow.mjs --version
-import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SLOT = '<script type="application/json" id="data">';
@@ -17,20 +18,22 @@ const KEYS = {
   roles: ['id', 'name', 'about', 'kind'],
   stages: ['name', 'about', 'lead'],
   starts: ['id', 'name', 'description'],
-  steps: ['id', 'name', 'role', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'needsPerson', 'mayAsk', 'waitsForAll'],
-  decisions: ['id', 'name', 'decider', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'mayAsk', 'outcomes', 'waitsForAll'],
+  steps: ['id', 'name', 'role', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'needsPerson', 'mayAsk', 'waitsForAll', 'files'],
+  decisions: ['id', 'name', 'decider', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'mayAsk', 'outcomes', 'waitsForAll', 'files'],
   ends: ['id', 'name', 'description', 'waitsForAll'],
   outcomes: ['label', 'to', 'when', 'loop', 'limit'],
   connections: ['from', 'to', 'label', 'when', 'loop', 'limit'],
-  tabs: ['id', 'name', 'question', 'icon', 'items'],
-  things: ['id', 'name', 'description', 'facts', 'links'],
+  tabs: ['id', 'name', 'question', 'icon', 'grid', 'items'],
+  things: ['id', 'name', 'description', 'facts', 'links', 'files'],
   facts: ['label', 'text'],
+  files: ['file', 'name', 'from', 'copied', 'partial', 'key', 'allowed'],
 };
 const ICONS = ['box', 'tool', 'book', 'bolt', 'bot', 'place', 'shield', 'money', 'warning', 'folder', 'list', 'truck'];
 const BUILT_IN = ['flow', 'people', 'roles', 'vai trò', 'rules', 'rules and decisions', 'quy trình', 'con người', 'quy tắc', 'quy tắc và quyết định'];
 const ROLE_KINDS = ['person', 'service', 'agent'];
 const LISTS = ['inputs', 'outputs', 'tools', 'rules'];
 const ITEMS = ['starts', 'steps', 'decisions', 'ends'];
+const GRID_OF = ['roles', 'steps', 'stages'];
 
 /** Where the text stops being JSON, or undefined. */
 function syntax(text) {
@@ -101,7 +104,7 @@ function syntax(text) {
 
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
-export function check(data) {
+export function check(data, notes = []) {
   const problems = [];
   const add = (path, what) => problems.push(`${path}: ${what}`);
   if (!isObject(data)) return ['(top): the file must hold one object { ... }.'];
@@ -168,6 +171,19 @@ export function check(data) {
     });
   };
 
+  // A file is a path, or, after "extract", an object that says where the copy is and when it was made.
+  const files = (obj, path) => {
+    if (obj.files === undefined) return;
+    if (!Array.isArray(obj.files)) return add(`${path}.files`, 'must be a list of file paths, for example ["forms/leave.md"].');
+    obj.files.forEach((f, i) => {
+      const at = `${path}.files[${i}]`;
+      if (typeof f === 'string') {
+        if (!f.trim()) add(at, 'is empty. Write the path of the file.');
+      } else if (!isObject(f) || typeof f.file !== 'string' || !f.file.trim()) add(at, 'must be the path of a file in quotes, or { "file": "...", "name": "..." }.');
+      else keys(f, 'files', at);
+    });
+  };
+
   const items = new Map();
   const all = [];
   const stages = new Set();
@@ -207,6 +223,7 @@ export function check(data) {
         all.push(item);
       }
       text(x, 'description', path, false);
+      if (KEYS[kind].includes('files')) files(x, path);
       if (KEYS[kind].includes('waitsForAll') && x.waitsForAll !== undefined) {
         if (typeof x.waitsForAll !== 'boolean') add(`${path}.waitsForAll`, 'must be true or false.');
         else if (x.waitsForAll && items.get(id)?.path === path) items.get(id).waits = true;
@@ -331,6 +348,7 @@ export function check(data) {
       else if (things.has(xid) || items.has(xid) || roles.has(xid)) add(`${p}.id`, `"${xid}" is already the id of a role, a box or another item. Give each its own id.`);
       else things.set(xid, thing);
       text(x, 'description', p, false);
+      files(x, p);
       if (x.facts !== undefined && !Array.isArray(x.facts)) add(`${p}.facts`, 'must be a list like [{"label": "...", "text": "..."}].');
       else
         for (const [f, q] of list(x, 'facts', `${p}.`)) {
@@ -365,6 +383,35 @@ export function check(data) {
   }
   for (const thing of things.values())
     if (!thing.written && !linked.has(thing.id)) add(thing.path, `${thing.label} is linked to nothing. Add to its "links" the id of the step where it is used, or remove it.`);
+
+  // A tab shown as a grid: its things down the side, one kind of thing across, a dot where they are linked.
+  const stageOf = new Map();
+  for (const kind of ['steps', 'decisions']) for (const x of Array.isArray(data[kind]) ? data[kind] : []) if (isObject(x) && typeof x.stage === 'string' && x.stage.trim()) stageOf.set(x.id, x.stage.trim().normalize('NFC'));
+  for (const [tab, path] of tabs) {
+    const of = tab.grid;
+    if (of === undefined) continue;
+    const other = tabs.find(([o]) => o !== tab && typeof o.id === 'string' && o.id === of);
+    if (!GRID_OF.includes(of) && !other) {
+      add(`${path}.grid`, `must be what the columns are: ${GRID_OF.map((g) => `"${g}"`).join(', ')}, or the id of another tab.`);
+      continue;
+    }
+    if (problems.length) continue;
+    const rows = [...things.values()].filter((t) => t.tab === path);
+    const ofColumn = (id) => (of === 'roles' ? [id].filter((x) => roles.has(x)) : of === 'steps' ? [id].filter((x) => items.has(x)) : of === 'stages' ? [stageOf.get(id) ?? (stageWords.has(id.normalize('NFC')) ? id.normalize('NFC') : undefined)].filter(Boolean) : [id].filter((x) => things.get(x)?.tab === other[1]));
+    const used = new Set();
+    let shared = 0;
+    for (const row of rows) {
+      const linked = new Set(row.links.flatMap(([to]) => ofColumn(to)));
+      // A link written on the other tab counts the same.
+      if (other) for (const t of things.values()) if (t.tab === other[1] && t.links.some(([to]) => to === row.id)) linked.add(t.id);
+      linked.forEach((c) => used.add(c));
+      if (linked.size > 1) shared++;
+    }
+    const name = typeof tab.name === 'string' ? tab.name.trim() : '';
+    if (!used.size) add(`${path}.grid`, `no item of "${name}" is linked to any of the columns, so the grid would be empty. Add the links, or remove "grid" to show cards.`);
+    else if (rows.length < 4 || used.size < 3 || shared < 2)
+      notes.push(`Note: the grid of "${name}" is nearly empty: ${rows.length} rows, ${used.size} columns with a dot, ${shared} rows linked to more than one. A grid is worth it from 4 rows, 3 columns and 2 rows linked to more than one. Unless the person asked for a grid, remove "grid" so that the tab shows cards. If they asked, keep it and tell them it is nearly empty.`);
+  }
 
   // The page must never show an internal code.
   const codes = [...items.keys(), ...roles, ...things.keys()].filter((id) => id.length >= 3 && /[0-9_-]/.test(id));
@@ -423,6 +470,153 @@ function together(add, all, items, links, splits) {
   }
 }
 
+// ---------- files put into the page ----------
+// The tool copies the text itself. Nothing in a file is run or rewritten, and a file with what looks like
+// sensitive data stops the build until the person has agreed to exactly that.
+const FILE_MAX = 200 * 1024;
+const TOTAL_MAX = 600 * 1024;
+
+const PLAIN_WORDS = ['string', 'none', 'null', 'true', 'false', 'required', 'optional', 'hidden', 'here', 'your', 'the', 'xxxx', 'xxxxxx', 'xxxxxxxx', 'changeme', 'redacted'];
+const digits = (s) => s.replace(/[^0-9]/g, '');
+const luhn = (s) => [...digits(s)].reverse().reduce((sum, c, i) => sum + (i % 2 ? (c * 2 > 9 ? c * 2 - 9 : c * 2) : +c), 0) % 10 === 0;
+// Kinds from the most to the least certain: what one kind has taken, a later one leaves. Group 1 is the value.
+const SENSITIVE = [
+  ['a private key', /(-----BEGIN [A-Z ]*PRIVATE KEY-----)/g],
+  ['a key or token', /(?<![A-Za-z0-9])(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}|[sr]k_live_[A-Za-z0-9]{16,})/g],
+  ['a key or token', /[Bb]earer[ \t]+([A-Za-z0-9._-]{20,})/g],
+  ['an address with a password in it', /(?<![A-Za-z0-9+.-])([A-Za-z][A-Za-z0-9+.-]*:\/\/[^ \t/:@]+:[^ \t/@]+@[^ \t"')]+)/g],
+  [
+    'a password or secret',
+    /(?:password|passwd|pwd|passcode|pin code|secret|api[_ -]?key|access[_ -]?key|client[_ -]?secret|token|mật khẩu|mat khau|mã pin)[A-Za-z0-9_]*["'`*]*[ \t]*(?:(?:[ \t]+[^ \t:=]{1,12}){0,2}?[ \t]*[:=]|[ \t]+(?:is|là)[ \t])[ \t]*["'`*]*([^ \t"'`<>{}$*|]{4,})/gi,
+    (v, rest) => !PLAIN_WORDS.includes(v.toLowerCase().replace(/[.,;:)]+$/, '')) && (/[0-9!@#%^&+=?_]/.test(v) || /^["'`*.,;)]*[ \t]*$/.test(rest)),
+  ],
+  ['a private system address', /(?<![0-9.])((?:10\.[0-9]{1,3}|192\.168|172\.(?:1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3})(?![0-9])/g],
+  ['a private system address', /(https?:\/\/[A-Za-z0-9.-]+\.(?:internal|local|lan|corp|intranet)(?![A-Za-z0-9-])[^ \t"')]*)/g],
+  ['a private system address', /(?<![A-Za-z0-9.@-])([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:internal|corp|intranet))(?![A-Za-z0-9.-])/g],
+  ['an email address', /(?<![A-Za-z0-9._%+-])([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})/g, (v) => !/(@|\.)example(\.(com|org|net))?$/i.test(v)],
+  ['a bank or card number', /(?<![0-9A-Za-z])([0-9](?:[ -]?[0-9]){12,18})(?![0-9A-Za-z])/g, (v) => luhn(v)],
+  ['a bank or card number', /(?<![0-9A-Za-z])([A-Z]{2}[0-9]{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?)(?![0-9A-Za-z])/g],
+  ['a bank or card number', /(?:account(?: number| no\.?)?|a\/c|stk|số tài khoản|so tai khoan)[^0-9\n]{0,12}([0-9][0-9 .-]{4,}[0-9])/gi],
+  ['an identity number', /(?<![0-9-])([0-9]{3}-[0-9]{2}-[0-9]{4})(?![0-9-])/g],
+  ['an identity number', /(?:cccd|cmnd|căn cước|chứng minh|passport|hộ chiếu|identity(?: card)?(?: number)?|national id|social security|tax id|mã số thuế)[^0-9\n]{0,15}([0-9][0-9 .-]{6,}[0-9])/gi],
+  ['a phone number', /(?<![0-9A-Za-z.+-])(\+[0-9]{1,3}[ .-]?(?:\([0-9]{1,4}\)[ .-]?)?[0-9]{2,4}(?:[ .-]?[0-9]{2,4}){1,3}|0[0-9]{2,3}(?:[ .-]?[0-9]{3,4}){2})(?![0-9A-Za-z-])/g, (v) => digits(v).length >= 9 && digits(v).length <= 15],
+];
+
+const sha = (s) => createHash('sha1').update(s, 'utf8').digest('hex');
+
+/** What in one file looks sensitive: each value once, with its lines. The code names that value in that file. */
+function sensitive(text, key) {
+  const found = new Map();
+  text.normalize('NFC').split('\n').forEach((line, n) => {
+    const taken = [];
+    for (const [kind, pattern, ok] of SENSITIVE)
+      for (const m of line.matchAll(pattern)) {
+        const at = m.index + m[0].lastIndexOf(m[1]);
+        const end = at + m[1].length;
+        if (taken.some(([a, b]) => at < b && a < end) || (ok && !ok(m[1], line.slice(end)))) continue;
+        taken.push([at, end]);
+        const code = sha(`${key}\0${kind}\0${m[1]}`).slice(0, 8);
+        const f = found.get(code) ?? found.set(code, { code, kind, lines: [] }).get(code);
+        if (!f.lines.includes(n + 1)) f.lines.push(n + 1);
+      }
+  });
+  return [...found.values()].sort((a, b) => a.lines[0] - b.lines[0]);
+}
+
+/** Every list of files in the data, with where it is written. */
+function fileLists(data) {
+  const out = [];
+  const each = (list, path) => (Array.isArray(list) ? list : []).forEach((x, i) => isObject(x) && Array.isArray(x.files) && out.push([x, `${path}[${i}]`]));
+  each(data.steps, 'steps');
+  each(data.decisions, 'decisions');
+  (Array.isArray(data.tabs) ? data.tabs : []).forEach((tab, n) => isObject(tab) && each(tab.items, `tabs[${n}].items`));
+  return out;
+}
+
+const relative = (f) => !/^([\\/~]|[A-Za-z]:)/.test(f) && !f.split(/[\\/]/).includes('..');
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** The copies already in the page that is about to be written again. */
+function earlier(page) {
+  const old = new Map();
+  if (!page || !existsSync(page)) return old;
+  const source = read(page);
+  const start = source.indexOf(SLOT);
+  if (start < 0) return old;
+  try {
+    const data = JSON.parse(source.slice(start + SLOT.length, source.indexOf(END, start + SLOT.length)));
+    for (const [x] of fileLists(data)) for (const f of x.files) if (isObject(f) && typeof f.text === 'string') old.set(f.key, f);
+  } catch {
+    return old;
+  }
+  return old;
+}
+
+/** Puts the text of every named file into the data. */
+function gather(data, folder, { page, refresh, allow }) {
+  const problems = [];
+  const asks = [];
+  const names = [];
+  const old = earlier(page);
+  const seen = new Set();
+  let total = 0;
+  for (const [x, path] of fileLists(data))
+    x.files = x.files.map((spec, i) => {
+      const at = `${path}.files[${i}]`;
+      const given = typeof spec === 'string' ? { file: spec } : spec;
+      const file = given.file.trim();
+      const key = typeof given.key === 'string' && given.key ? given.key : sha(file).slice(0, 10);
+      const kept = typeof spec === 'string' && !refresh ? old.get(key) : undefined;
+      let entry = kept && { ...kept };
+      if (!entry) {
+        const full = resolve(folder, file);
+        let bytes;
+        try {
+          const size = statSync(full).size;
+          if (size > FILE_MAX) return void problems.push(`${at}: "${file}" is ${Math.ceil(size / 1024)} KB; one file may be ${FILE_MAX / 1024} KB at most. Leave it out, or make a shorter copy and use that. Tell the person.`);
+          bytes = readFileSync(full);
+        } catch {
+          return void problems.push(`${at}: there is no file "${file}" (looked from the folder of the data file). Ask the person where it is, or leave it out and say so.`);
+        }
+        let text;
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        } catch {
+          text = '\0';
+        }
+        if (text.includes('\0') || text.startsWith('%PDF')) return void problems.push(`${at}: "${file}" is not a text file (a PDF, a Word file, a picture and the like cannot go in). Make a text or Markdown copy with the same words, or leave it out and say so.`);
+        const name = typeof given.name === 'string' && given.name.trim() ? given.name.trim() : basename(file.replace(/\\/g, '/'));
+        // Where it came from is shown only when it says nothing about the computer.
+        const from = typeof given.from === 'string' ? given.from : given.name === undefined && relative(file) ? file : undefined;
+        entry = {
+          name,
+          ...(from && from !== name ? { from } : {}),
+          key,
+          copied: typeof given.copied === 'string' ? given.copied : today(),
+          ...(given.partial === true ? { partial: true } : {}),
+          text: text.replace(/\r\n?/g, '\n'),
+        };
+      }
+      const label = entry.from ?? entry.name;
+      total += Buffer.byteLength(entry.text);
+      names.push(label);
+      const agreed = new Set([...allow, ...(Array.isArray(given.allowed) ? given.allowed : []), ...(old.get(key)?.allowed ?? []), ...(entry.allowed ?? [])]);
+      const found = sensitive(entry.text, key);
+      const open = found.filter((f) => !agreed.has(f.code));
+      if (!seen.has(key)) for (const f of open) asks.push(`${label}, line ${f.lines.join(', ')}: ${f.kind} [code ${f.code}]`);
+      seen.add(key);
+      const yes = found.filter((f) => agreed.has(f.code)).map((f) => f.code);
+      delete entry.allowed;
+      const { text, ...rest } = entry;
+      return { ...rest, ...(yes.length ? { allowed: yes } : {}), text };
+    });
+  if (total > TOTAL_MAX) problems.push(`files: together they are ${Math.ceil(total / 1024)} KB; a page may hold ${TOTAL_MAX / 1024} KB. Keep the ones the person needs most and say which you left out.`);
+  return { problems, asks, names: [...new Set(names)] };
+}
+
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const read = (path) => readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
 const stop = (code, message) => {
@@ -433,10 +627,31 @@ const stop = (code, message) => {
 // The number lives in SKILL.md, and only there.
 const version = () => /^  version: "([^"]+)"/m.exec(read(join(dirname(fileURLToPath(import.meta.url)), '..', 'SKILL.md')))[1];
 
-function main(args) {
-  if (args[0] === '--version') stop(0, version());
+/** The data of a page back as files: the text of each copy beside the data, so that nothing has to be typed again. */
+function unpack(data, to) {
+  const folder = `${to.replace(/\.json$/i, '')}-files`;
+  let n = 0;
+  for (const [x] of fileLists(data))
+    x.files = x.files.map((f) => {
+      if (!isObject(f) || typeof f.text !== 'string') return f;
+      mkdirSync(folder, { recursive: true });
+      const name = `${++n}-${basename(String(f.name))}`;
+      writeFileSync(join(folder, name), f.text);
+      const { text, name: shown, ...rest } = f;
+      return { file: `${basename(folder)}/${name}`, name: shown, ...rest };
+    });
+  return n;
+}
+
+const numbered = (list) => list.map((p, i) => `${i + 1}. ${p}`).join('\n');
+
+function main(argv) {
+  if (argv[0] === '--version') stop(0, version());
+  const refresh = argv.includes('--refresh');
+  const allow = argv.filter((a) => a.startsWith('--allow=')).flatMap((a) => a.slice(8).split(',')).filter(Boolean);
+  const args = argv.filter((a) => a !== '--refresh' && !a.startsWith('--allow='));
   const [command, input, flag, output] = args;
-  if (!['check', 'build', 'extract'].includes(command) || !input || (flag !== undefined && (flag !== '-o' || !output))) stop(2, 'Usage: check <data.json> | build <data.json> [-o <page.html>] | extract <page.html> [-o <data.json>]');
+  if (!['check', 'build', 'extract'].includes(command) || !input || (flag !== undefined && (flag !== '-o' || !output))) stop(2, 'Usage: check <data.json> | build <data.json> [-o <page.html>] [--refresh] [--allow=code,code] | extract <page.html> [-o <data.json>]');
   let source;
   try {
     source = read(input);
@@ -446,29 +661,48 @@ function main(args) {
   if (command === 'extract') {
     const start = source.indexOf(SLOT);
     const end = source.indexOf(END, start + SLOT.length);
-    const body = start < 0 ? 'null' : source.slice(start + SLOT.length, end).trim();
+    let body = start < 0 ? 'null' : source.slice(start + SLOT.length, end).trim();
     if (body === 'null') stop(1, `${input} holds no process data.`);
     const to = output ?? input.replace(/\.html?$/i, '') + '.json';
+    let data;
+    try {
+      data = JSON.parse(body);
+    } catch {
+      data = null;
+    }
+    if (isObject(data) && unpack(data, to)) body = JSON.stringify(data, null, 1);
     writeFileSync(to, body + '\n');
     stop(0, `Wrote ${resolve(to)}`);
   }
   const bad = syntax(source);
   if (bad) stop(1, `${input} is not valid JSON: line ${bad.line}, column ${bad.column}: expected ${bad.expected}.`);
   const data = JSON.parse(source);
-  const problems = check(data);
-  if (problems.length) stop(1, `${problems.length} problem(s). Fix them in ${input} and run again.\n${problems.map((p, i) => `${i + 1}. ${p}`).join('\n')}`);
-  if (command === 'check') stop(0, 'OK: no problems.');
+  const notes = [];
+  const problems = check(data, notes);
+  const to = output ?? input.replace(/\.(json|txt)$/i, '') + '.html';
+  const withFiles = !problems.length && fileLists(data).some(([x]) => x.files.length);
+  let names = [];
+  if (withFiles) {
+    const got = gather(data, dirname(resolve(input)), { page: to, refresh, allow });
+    problems.push(...got.problems);
+    names = got.names;
+    if (!problems.length && got.asks.length)
+      stop(3, `Not built: what goes into the page may be sensitive, and anyone who gets the page can read it.\n${numbered(got.asks)}\nAsk the person in plain words what each one is and whether to keep it, leave that part out, or leave the file out. Do not repeat the value. After a yes, build again with --allow= and the codes they agreed to, and no others.`);
+  }
+  if (problems.length) stop(1, `${problems.length} problem(s). Fix them in ${input} and run again.\n${numbered(problems)}`);
+  const said = [...notes, ...(names.length ? [`Files in the page: ${names.join(', ')}. Tell the person.`] : [])];
+  if (command === 'check') stop(0, ['OK: no problems.', ...said].join('\n'));
   const template = read(join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'page.html'));
   const empty = SLOT + 'null' + END;
   if (!template.includes(empty)) stop(2, 'assets/page.html has no empty place for data.');
   // With every "<" escaped, the data cannot end the element it sits in.
+  const body = withFiles ? JSON.stringify(data, null, 1) : source.trim();
   const page = template
     .replace('<html lang="vi">', () => `<html lang="${data.lang}">`)
     .replace('<title></title>', () => `<title>${escapeHtml(data.title.trim())}</title>`)
-    .replace(empty, () => SLOT + source.trim().replace(/</g, '\\u003c') + END);
-  const to = output ?? input.replace(/\.(json|txt)$/i, '') + '.html';
+    .replace(empty, () => SLOT + body.replace(/</g, '\\u003c') + END);
   writeFileSync(to, page);
-  stop(0, `Wrote ${resolve(to)}`);
+  stop(0, [`Wrote ${resolve(to)}`, ...said].join('\n'));
 }
 
 main(process.argv.slice(2));

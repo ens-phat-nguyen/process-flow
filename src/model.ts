@@ -1,5 +1,5 @@
 // Turns a process into what the viewer shows: boxes and lines of the flow, and parts with their connections.
-import type { Doc, Item, Link, RoleKind } from './data.ts';
+import type { Doc, Item, Link, RoleKind, TextFile } from './data.ts';
 import { blocks, type Block } from './parallel.ts';
 import { t } from './text.ts';
 
@@ -8,16 +8,21 @@ export type PartKind = 'start' | 'step' | 'decision' | 'end' | 'stage' | 'role' 
 export type Group = { label: string; ids: string[]; plain: string[] };
 /** `links` are parts, shown as chips that open them. */
 export type Setting = { label: string; text?: string[]; chips?: string[]; links?: string[] };
-export type TabView = { id: string; name: string; question: string; icon: string; entries: string[] };
+/** `on`: the columns a row has a dot in. A group with no label is all of them, when headings would say nothing. */
+export type Grid = { columns: string[]; groups: { label: string; rows: { id: string; on: string[] }[] }[] };
+export type TabView = { id: string; name: string; question: string; icon: string; entries: string[]; grid?: Grid };
 export type Part = { id: string; kind: PartKind; name: string; kindText: string; purpose: string; status?: string; in: Group[]; out: Group[]; settings: Setting[];
   /** For a thing on an extra tab: its tab, and the steps, decisions and stages it is linked to. */
   tab?: string; icon?: string; uses?: string[];
   /** For a role: what it is. */
-  role?: RoleKind };
+  role?: RoleKind;
+  files?: TextFile[] };
 export type Node = { id: string; ref: string; kind: 'stage' | 'step'; stage?: string; end?: boolean; frame?: boolean; title: string; icon: 'queue' | 'work' | 'check' | 'end'; subtitle: string; fact: string; role: number; person?: Person; asks: boolean;
   /** A bar that says several ways start together, or that all of them are waited for. */
   bar?: 'split' | 'join' | 'and';
-  room?: string };
+  room?: string;
+  /** Its detail holds the text of a file. */
+  file?: boolean };
 export type Edge = { id: string; ref: string; source: string; target: string; label: string; when: string; way: 'main' | 'back' | 'skip';
   /** One of several ways that start together. */
   split?: string };
@@ -129,6 +134,7 @@ export function model(doc: Doc): Model {
       name: i.name,
       kindText: i.kind === 'step' && stage ? t.stepOf(mates.indexOf(i) + 1, mates.length, stage) : i.kind === 'decision' && i.stage ? t.decisionIn(i.stage) : t.kind[i.kind],
       purpose: i.description,
+      files: i.files,
       status: !human(i) ? undefined : i.kind === 'decision' ? t.badgeDecide : t.badgeAct,
       settings: [
         ...settings(t.needs, i.inputs),
@@ -193,7 +199,7 @@ export function model(doc: Doc): Model {
     const at = new Map(order.map((id, i) => [id, i]));
     const entries = doc.tabs.flatMap((tab, n) => tab.entries.map((e) => ({ e, tab, view: `t${n + 1}`, key: `entry ${e.id}` })));
     for (const { e, tab, view } of entries) {
-      add(`entry ${e.id}`, { kind: 'entry', name: e.name, kindText: tab.name, purpose: e.description, tab: view, icon: tab.icon, uses: [] });
+      add(`entry ${e.id}`, { kind: 'entry', name: e.name, kindText: tab.name, purpose: e.description, tab: view, icon: tab.icon, uses: [], files: e.files });
       parts[partOf.get(`entry ${e.id}`)!].settings = e.facts.map((f) => ({ label: f.label, text: [f.text] }));
     }
     const target = (link: string) => partOf.get(`entry ${link}`) ?? (byId.get(link)?.kind === 'step' || byId.get(link)?.kind === 'decision' ? partOf.get(link) : undefined) ?? (doc.roles.some((r) => r.id === link) ? partOf.get(`role ${link}`) : undefined) ?? partOf.get(`stage ${link.normalize('NFC')}`);
@@ -224,13 +230,48 @@ export function model(doc: Doc): Model {
       const box = [...partOf].find(([, part]) => part === u)![0];
       return box.startsWith('stage ') ? Math.min(...inStage(box.slice(6)).map((i) => at.get(i.id)!)) : at.get(box)!;
     }));
-    return doc.tabs.map((tab, n) => ({
+    const views: TabView[] = doc.tabs.map((tab, n) => ({
       id: `t${n + 1}`,
       name: tab.name,
       question: tab.question,
       icon: tab.icon,
       entries: tab.entries.map((e) => partOf.get(`entry ${e.id}`)!).map((id, i) => ({ id, i, m: met(id) })).sort((a, b) => (a.m === b.m ? a.i - b.i : a.m < b.m ? -1 : 1)).map((x) => x.id),
     }));
+    doc.tabs.forEach((tab, n) => tab.grid && (views[n].grid = grid(views, n, tab.grid, [...pairs.values()])));
+    return views;
+  }
+
+  /** The grid of a tab, from the links the data already has. Nothing linked: no grid, and the tab shows cards. */
+  function grid(views: TabView[], n: number, of: string, pairs: [string, string][]): Grid | undefined {
+    const rows = views[n].entries;
+    const linked = (id: string) => new Set(pairs.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])));
+    const other = doc.tabs.findIndex((tab, i) => i !== n && tab.id === of);
+    // A link to a step counts for the stage that step is in.
+    const reach = (id: string) => {
+      const got = linked(id);
+      if (of === 'stages') for (const [boxId, part] of partOf) if (got.has(part) && byId.get(boxId)?.stage) got.add(partOf.get(`stage ${byId.get(boxId)!.stage}`)!);
+      return got;
+    };
+    const all =
+      other >= 0 ? views[other].entries
+      : of === 'roles' ? doc.roles.map((r) => partOf.get(`role ${r.id}`)!)
+      : of === 'stages' ? stageNames.map((s) => partOf.get(`stage ${s}`)!)
+      : of === 'steps' ? order.filter((id) => byId.get(id)!.kind === 'step' || byId.get(id)!.kind === 'decision').map((id) => partOf.get(id)!)
+      : [];
+    const dots = rows.map((id) => {
+      const got = reach(id);
+      return { id, on: all.filter((c) => got.has(c)) };
+    });
+    // Every thing of another tab is a column, so that one nobody has is seen. Of the flow, only what is linked.
+    const columns = other >= 0 ? all : all.filter((c) => dots.some((r) => r.on.includes(c)));
+    if (!columns.length || !dots.some((r) => r.on.length)) return undefined;
+    const groups = [
+      { label: t.shared, rows: dots.filter((r) => r.on.length > 1) },
+      ...columns.map((c) => ({ label: t.only(parts[c].name), rows: dots.filter((r) => r.on.length === 1 && r.on[0] === c) })),
+      { label: t.none, rows: dots.filter((r) => !r.on.length) },
+    ].filter((g) => g.rows.length);
+    // Headings add nothing over one group, or when each would stand over a single row.
+    return { columns, groups: groups.length < 2 || groups.length === rows.length ? [{ label: '', rows: groups.flatMap((g) => g.rows) }] : groups };
   }
 
   // ---------- the flow ----------
@@ -253,6 +294,7 @@ export function model(doc: Doc): Model {
     role: roleAt(i.by[0]),
     person: !human(i) ? undefined : i.kind === 'decision' ? 'approve' : 'waits',
     asks: !!i.mayAsk,
+    file: i.files.length > 0,
   });
   // A stage is a frame around its boxes. The lines run from box to box.
   for (const id of order) {

@@ -1,5 +1,11 @@
 # What changed
 
+## 1.3.0 (2026-12-25)
+
+- A page can show a grid: things down the side, what they are linked to across the top, such as who can run which machine. It appears only when it helps, or when you ask.
+- A form, checklist or other text file can be put inside the page, so readers do not have to look for it.
+- Before anything that looks sensitive goes in, you are asked. Anyone who gets the page can read everything in it.
+
 ## 1.2.0 (2026-12-25)
 
 - Shows work that happens at the same time, such as two teams checking one request, and where it waits for both.

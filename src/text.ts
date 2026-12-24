@@ -91,6 +91,17 @@ const vi = {
   endsWay: 'Nhánh này kết thúc ở đây',
   roleKind: { service: 'Dịch vụ hoặc hệ thống', agent: 'Tác nhân AI' },
   whoGroup: { person: 'Người và nhóm', service: 'Dịch vụ và hệ thống', agent: 'Tác nhân AI' },
+  shared: 'Dùng chung',
+  only: (name: string) => `Chỉ ${name}`,
+  none: 'Chưa gắn với cột nào',
+  dot: 'Dấu chấm nghĩa là hai bên có liên quan.',
+  linked: (a: string, b: string) => `${a} có liên quan đến ${b}`,
+  file: 'Nội dung tệp',
+  hasFile: 'Có nội dung tệp',
+  readFile: (name: string) => `Đọc ${name}`,
+  copied: (name: string, day: string) => `Chép từ tệp ${name} ngày ${day}. Trang này không tự đổi khi tệp thay đổi.`,
+  partial: 'Một số phần của tệp không được đưa vào trang.',
+  day: (iso: string) => iso.replace(/^(\d{4})-(\d\d)-(\d\d)$/, '$3/$2/$1'),
 };
 
 const en: typeof vi = {
@@ -184,6 +195,20 @@ const en: typeof vi = {
   endsWay: 'This way ends here',
   roleKind: { service: 'Service or system', agent: 'AI agent' },
   whoGroup: { person: 'People and teams', service: 'Services and systems', agent: 'AI agents' },
+  shared: 'Shared by several',
+  only: (name) => `Only ${name}`,
+  none: 'Linked to none of them',
+  dot: 'A dot means the two are linked.',
+  linked: (a, b) => `${a} is linked to ${b}`,
+  file: 'What the file says',
+  hasFile: 'Holds a file',
+  readFile: (name) => `Read ${name}`,
+  copied: (name, day) => `Copied from ${name} on ${day}. This page does not change when the file changes.`,
+  partial: 'Some parts of the file were left out of this page.',
+  day: (iso) => {
+    const d = new Date(`${iso}T12:00:00`);
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  },
 };
 
 export let t = vi;

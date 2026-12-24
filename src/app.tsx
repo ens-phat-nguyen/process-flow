@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas, PersonMark } from './canvas.tsx';
 import { layout, type Placed } from './layout.ts';
-import type { Group, Model, Part } from './model.ts';
+import { Markdown } from './markdown.tsx';
+import type { Grid, Group, Model, Part, TabView } from './model.ts';
 import { address, ROLE_ICON, tabIcon, tabOf, Chip, data, doc, embed, go, Icon, open, parts, read, views, type View } from './shared.tsx';
 import { t } from './text.ts';
 import './viewer.css';
@@ -90,6 +91,7 @@ function Legend() {
     other: data.edges.some((e) => e.way !== 'main'),
     limit: data.rules.loops.length > 0,
     all: data.blocks.length > 0,
+    file: data.nodes.some((n) => n.file),
   };
   const key = (cls: string) => (
     <svg viewBox="0 0 24 8" className={cls}>
@@ -123,6 +125,11 @@ function Legend() {
           <span className="key-bar" /> {t.legendAll}
         </li>
       )}
+      {used.file && (
+        <li>
+          <Icon name="file" /> {t.hasFile}
+        </li>
+      )}
       {used.limit && (
         <li>
           <span className="fact">{t.atMost(2).replace('2', 'n')}</span> {t.legendLimit}
@@ -150,6 +157,22 @@ function Side({ side, groups, entry }: { side: 'in' | 'out'; groups: Group[]; en
         </div>
       ))}
     </div>
+  );
+}
+
+/** The text of the files a part holds, as copied into the page. Nothing in it runs or loads. */
+function Files({ part }: { part: Part }) {
+  return (
+    <>
+      {part.files!.map((f, i) => (
+        <section key={i} className="file" aria-label={f.from || f.name} tabIndex={-1}>
+          <h3>{t.file}</h3>
+          <p className="muted">{t.copied(f.from || f.name, t.day(f.copied))}</p>
+          {f.partial && <p className="muted">{t.partial}</p>}
+          <div className="sheet">{/\.(md|markdown)$/i.test(f.name) ? <Markdown text={f.text} /> : <pre className="plain-text">{f.text}</pre>}</div>
+        </section>
+      ))}
+    </>
   );
 }
 
@@ -202,6 +225,20 @@ function Detail({ id, full, toggle, close, back }: { id: string; full: boolean; 
             {t.showInFlow}
           </button>
         )}
+        {part.files?.map((f, i) => (
+          <button key={i} type="button" className="show-flow read-file" onClick={(e) => {
+            // Only the panel scrolls: scrollIntoView would move the whole page too.
+            const body = e.currentTarget.closest('.body')!;
+            const to = body.querySelectorAll<HTMLElement>('.file')[i];
+            // Laid flat inside another page, it is the box around the panel that scrolls.
+            const box = embed ? body.closest('aside')! : body;
+            box.scrollTop += to.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+            to.focus({ preventScroll: true });
+          }}>
+            <Icon name="file" />
+            {t.readFile(f.from || f.name)}
+          </button>
+        ))}
         <Connections part={part} />
         {part.settings.length > 0 && (
           <section aria-label={t.details}>
@@ -234,6 +271,7 @@ function Detail({ id, full, toggle, close, back }: { id: string; full: boolean; 
             </dl>
           </section>
         )}
+        {!!part.files?.length && <Files part={part} />}
       </div>
     </div>
   );
@@ -342,9 +380,72 @@ function Rules() {
   );
 }
 
+/** An extra tab as a grid: its things down the side, what they are linked to across the top, a dot where they meet. */
+function GridView({ view, grid, selected }: { view: TabView; grid: Grid; selected?: string }) {
+  // The column under the pointer or the keyboard, so that the eye can follow it down.
+  const [at, setAt] = useState('');
+  const follow = (id: string) => ({ onPointerEnter: () => setAt(id), onPointerLeave: () => setAt(''), onFocus: () => setAt(id), onBlur: () => setAt('') });
+  const lit = (id: string) => [at === id && 'at', selected === id && 'selected'].filter(Boolean).join(' ') || undefined;
+  return (
+    <div className="page rules gridpage">
+      <section>
+        <h3 id="grid-title">{view.question || view.name}</h3>
+        <p className="muted">{t.dot}</p>
+      </section>
+      <div className="grid-wrap" role="region" aria-labelledby="grid-title" tabIndex={0}>
+        <table className="grid">
+          <thead>
+            <tr>
+              <td />
+              {grid.columns.map((c) => (
+                <th key={c} scope="col" className={lit(c)} {...follow(c)}>
+                  <button type="button" onClick={() => open(c)} data-ref={c}>
+                    {parts[c].name}
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {grid.groups.map((g, n) => (
+            <tbody key={n}>
+              {g.label && (
+                <tr className="group-row">
+                  <th scope="rowgroup" colSpan={grid.columns.length + 1}>
+                    <span>{g.label}</span>
+                  </th>
+                </tr>
+              )}
+              {g.rows.map((r) => (
+                <tr key={r.id} className={r.id === selected ? 'selected' : undefined}>
+                  <th scope="row">
+                    <button type="button" onClick={() => open(r.id)} data-ref={r.id}>
+                      {parts[r.id].name}
+                      {!!parts[r.id].files?.length && <Icon name="file" label={t.hasFile} />}
+                    </button>
+                  </th>
+                  {grid.columns.map((c) => (
+                    <td key={c} className={lit(c)} {...follow(c)}>
+                      {r.on.includes(c) && (
+                        <button type="button" className="dot" onClick={() => open(r.id)} aria-label={t.linked(parts[r.id].name, parts[c].name)} title={t.linked(parts[r.id].name, parts[c].name)}>
+                          <span />
+                        </button>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+    </div>
+  );
+}
+
 /** An extra tab: a card for each thing, with what it is linked to, grouped by kind. */
 function Things({ view, selected }: { view: View; selected?: string }) {
   const tab = tabOf(view)!;
+  if (tab.grid) return <GridView view={tab} grid={tab.grid} selected={selected} />;
   return (
     <div className="page rules">
       <section>
@@ -358,6 +459,7 @@ function Things({ view, selected }: { view: View; selected?: string }) {
                 <button type="button" className="person" onClick={() => open(id)} data-ref={id}>
                   <Icon name={tabIcon(p.icon)} />
                   <b>{p.name}</b>
+                  {!!p.files?.length && <Icon name="file" label={t.hasFile} />}
                 </button>
                 {p.purpose && <p className="muted">{p.purpose}</p>}
                 {facts.length > 0 && (
