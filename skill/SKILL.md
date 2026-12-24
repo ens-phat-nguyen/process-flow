@@ -64,10 +64,10 @@ The page always shows the flow, the roles and the rules. A tab of its own holds 
 
 1. Go through what they said and list every thing they named that is not a role and not a step: machines, containers, materials, places, documents, products, software.
 2. Put things of one kind together.
-3. A group becomes a tab when it has **three or more** things **and** either one of them has a fact of its own (size, amount, what it holds, how it is looked after, price, who supplies it) or one of them is used in more than one step. Otherwise it stays as text in the steps (`tools`, `rules`, `inputs`).
+3. A group becomes a tab only when it has **three or more** things **and at least half of them** have a fact of their own (size, amount, what it holds, how it is looked after, price, who supplies it) or are used in more than one step. Things that say nothing extra may stay out of the tab. A group that fails stays as text in the steps (`tools`, `rules`, `inputs`).
 
 - What moves to a tab is written there once: its facts go to the item, not into `tools` or `rules` of the steps. A rule about what someone must do in a step stays in that step.
-- A simple process gets no extra tab: things that are only named, with no facts and used once, are not a tab. At most four.
+- An everyday process gets no tab just because it names papers. At most four.
 - Never invent a kind, a thing or a fact to fill a tab. Never repeat roles or rules as a tab: whoever does the work (a person, a team, a service, an AI agent) is a role, rules belong to steps.
 - Name the tab and its question in the person's own words.
 - Link each thing to the steps or decisions where the person said it is used.

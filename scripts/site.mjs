@@ -65,6 +65,8 @@ rmSync(temp, { recursive: true, force: true });
 const version = /^  version: "([^"]+)"/m.exec(readFileSync('skill/SKILL.md', 'utf8'))[1];
 writeFileSync('site/index.html', readFileSync('site/index.html', 'utf8').replace(/(<span class="number">)[^<]*/g, `$1${version}`));
 copyFileSync('CHANGELOG.md', 'site/changes.txt');
+// The mark at the start makes a browser read the accents right even when it is told nothing else.
+writeFileSync('site/changes.vi.txt', '\uFEFF' + readFileSync('CHANGELOG.vi.md', 'utf8'));
 execFileSync('node', ['scripts/zip.mjs'], { stdio: 'inherit' });
 copyFileSync('THIRD-PARTY-NOTICES.md', 'site/notices.txt');
 copyFileSync('LICENSE', 'site/license.txt');

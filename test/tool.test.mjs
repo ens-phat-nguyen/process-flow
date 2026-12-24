@@ -133,6 +133,10 @@ test('the version number is one, everywhere it is written', () => {
   assert.deepEqual([...read('site/index.html').matchAll(/<span class="number">([^<]*)/g)].map((m) => m[1]), [version, version], 'run: npm run site');
   assert.equal(/^## (\S+)/m.exec(read('CHANGELOG.md'))[1], version);
   assert.equal(read('site/changes.txt'), read('CHANGELOG.md'), 'run: npm run site');
+  // The Vietnamese list has the same versions, on the same days.
+  const headings = (f) => read(f).match(/^## .*/gm);
+  assert.deepEqual(headings('CHANGELOG.vi.md'), headings('CHANGELOG.md'));
+  assert.equal(read('site/changes.vi.txt'), `\uFEFF${read('CHANGELOG.vi.md')}`, 'run: npm run site');
 });
 
 test('wrong use', () => {

@@ -185,6 +185,8 @@ figcaption span span { font-weight: 400; color: var(--soft); }
 .end .button { font-size: 21px; padding: 18px 36px; border-radius: 999px; }
 footer { max-width: var(--wide); margin: 80px auto 0; padding: 24px 24px 40px; border-top: 1.5px solid var(--border); font-size: 16px; color: var(--soft); text-align: center; }
 footer a { display: inline-block; padding: 4px 0; }
-.version { margin: 10px 0 0; font-size: 16px; color: var(--soft); }
-.version a { display: inline-block; padding: 4px 0; color: inherit; }
+.actions { align-items: flex-start; }
+.download { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.download .button { align-self: stretch; }
+.version { padding: 4px 0; font-size: 16px; line-height: 1.4; color: var(--soft); text-align: center; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
