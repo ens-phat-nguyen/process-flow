@@ -1,0 +1,496 @@
+{
+ "version": 1,
+ "lang": "vi",
+ "title": "Mua thiết bị",
+ "summary": "Từ lúc có nhu cầu đến lúc trả tiền xong",
+ "roles": [
+  {
+   "id": "nv",
+   "name": "Nhân viên đề xuất"
+  },
+  {
+   "id": "tk",
+   "name": "Thủ kho"
+  },
+  {
+   "id": "mh",
+   "name": "Nhân viên mua hàng"
+  },
+  {
+   "id": "tbp",
+   "name": "Trưởng bộ phận"
+  },
+  {
+   "id": "ktt",
+   "name": "Kế toán trưởng"
+  },
+  {
+   "id": "gd",
+   "name": "Giám đốc"
+  },
+  {
+   "id": "pl",
+   "name": "Bộ phận pháp lý"
+  },
+  {
+   "id": "ncc",
+   "name": "Nhà cung cấp"
+  },
+  {
+   "id": "it",
+   "name": "Bộ phận IT"
+  },
+  {
+   "id": "kt",
+   "name": "Kế toán"
+  }
+ ],
+ "starts": [
+  {
+   "id": "can",
+   "name": "Một bộ phận cần thiết bị"
+  }
+ ],
+ "steps": [
+  {
+   "id": "phieu",
+   "name": "Viết phiếu đề xuất mua",
+   "role": "nv",
+   "stage": "Đề xuất",
+   "inputs": [
+    "Lý do mua",
+    "Số lượng"
+   ],
+   "outputs": [
+    "Phiếu đề xuất mua"
+   ],
+   "tools": [
+    "Hệ thống mua hàng"
+   ]
+  },
+  {
+   "id": "cap",
+   "name": "Cấp hàng cho nhân viên",
+   "role": "tk",
+   "stage": "Đề xuất"
+  },
+  {
+   "id": "tim",
+   "name": "Tìm nhà cung cấp",
+   "role": "mh",
+   "stage": "Báo giá"
+  },
+  {
+   "id": "xin",
+   "name": "Xin báo giá",
+   "role": "mh",
+   "stage": "Báo giá",
+   "outputs": [
+    "Báo giá"
+   ],
+   "rules": [
+    "Cần ít nhất 3 báo giá"
+   ],
+   "timeLimit": "5 ngày"
+  },
+  {
+   "id": "bang",
+   "name": "Lập bảng so sánh giá",
+   "role": "mh",
+   "stage": "Báo giá",
+   "inputs": [
+    "Báo giá"
+   ],
+   "outputs": [
+    "Bảng so sánh giá"
+   ]
+  },
+  {
+   "id": "chon",
+   "name": "Chọn nhà cung cấp đề nghị",
+   "role": "mh",
+   "stage": "Báo giá",
+   "inputs": [
+    "Bảng so sánh giá"
+   ],
+   "outputs": [
+    "Lý do chọn, ghi vào bảng so sánh"
+   ]
+  },
+  {
+   "id": "soan",
+   "name": "Soạn hợp đồng",
+   "role": "mh",
+   "stage": "Đặt hàng",
+   "outputs": [
+    "Hợp đồng"
+   ]
+  },
+  {
+   "id": "xem",
+   "name": "Xem hợp đồng",
+   "role": "pl",
+   "stage": "Đặt hàng",
+   "inputs": [
+    "Hợp đồng"
+   ],
+   "mayAsk": "Bộ phận pháp lý có thể hỏi thêm nhà cung cấp"
+  },
+  {
+   "id": "ky",
+   "name": "Ký hợp đồng",
+   "role": "gd",
+   "stage": "Đặt hàng",
+   "inputs": [
+    "Hợp đồng"
+   ],
+   "outputs": [
+    "Hợp đồng đã ký"
+   ],
+   "needsPerson": true
+  },
+  {
+   "id": "don",
+   "name": "Gửi đơn đặt hàng cho nhà cung cấp",
+   "role": "mh",
+   "stage": "Đặt hàng",
+   "outputs": [
+    "Đơn đặt hàng"
+   ]
+  },
+  {
+   "id": "coc",
+   "name": "Chuyển tiền đặt cọc 30%",
+   "role": "kt",
+   "stage": "Đặt hàng",
+   "inputs": [
+    "Hợp đồng đã ký"
+   ]
+  },
+  {
+   "id": "giao",
+   "name": "Giao hàng",
+   "role": "ncc",
+   "stage": "Nhận hàng"
+  },
+  {
+   "id": "dem",
+   "name": "Kiểm đếm số lượng",
+   "role": "tk",
+   "stage": "Nhận hàng",
+   "inputs": [
+    "Đơn đặt hàng"
+   ]
+  },
+  {
+   "id": "test",
+   "name": "Kiểm tra chất lượng",
+   "role": "it",
+   "stage": "Nhận hàng",
+   "description": "Chạy thử từng máy",
+   "outputs": [
+    "Biên bản kiểm tra"
+   ]
+  },
+  {
+   "id": "doi",
+   "name": "Yêu cầu đổi hàng",
+   "role": "mh",
+   "stage": "Nhận hàng"
+  },
+  {
+   "id": "huy",
+   "name": "Huỷ đơn và đòi lại tiền cọc",
+   "role": "mh",
+   "stage": "Nhận hàng"
+  },
+  {
+   "id": "nhap",
+   "name": "Nhập kho và dán mã tài sản",
+   "role": "tk",
+   "stage": "Thanh toán và bàn giao"
+  },
+  {
+   "id": "lai",
+   "name": "Yêu cầu gửi lại hoá đơn",
+   "role": "mh",
+   "stage": "Thanh toán và bàn giao"
+  },
+  {
+   "id": "tra",
+   "name": "Thanh toán 70% còn lại",
+   "role": "kt",
+   "stage": "Thanh toán và bàn giao",
+   "timeLimit": "10 ngày"
+  },
+  {
+   "id": "ban",
+   "name": "Bàn giao thiết bị cho nhân viên đề xuất",
+   "role": "tk",
+   "stage": "Thanh toán và bàn giao",
+   "description": "Hai bên ký biên bản bàn giao",
+   "outputs": [
+    "Biên bản bàn giao"
+   ],
+   "needsPerson": true
+  },
+  {
+   "id": "luu",
+   "name": "Lưu hồ sơ",
+   "role": "mh",
+   "stage": "Thanh toán và bàn giao"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "ton",
+   "name": "Kiểm tra tồn kho: còn hàng không?",
+   "stage": "Đề xuất",
+   "outcomes": [
+    {
+     "label": "Còn hàng",
+     "to": "cap"
+    },
+    {
+     "label": "Hết hàng",
+     "to": "tim"
+    }
+   ],
+   "decider": "tk"
+  },
+  {
+   "id": "d1",
+   "name": "Trưởng bộ phận xét duyệt",
+   "stage": "Duyệt",
+   "outcomes": [
+    {
+     "label": "Đồng ý",
+     "to": "d2"
+    },
+    {
+     "label": "Yêu cầu bổ sung",
+     "to": "phieu",
+     "loop": true,
+     "limit": 2
+    },
+    {
+     "label": "Từ chối",
+     "to": "khong"
+    }
+   ],
+   "decider": "tbp",
+   "timeLimit": "1 ngày"
+  },
+  {
+   "id": "d2",
+   "name": "Ngân sách còn đủ không?",
+   "stage": "Duyệt",
+   "outcomes": [
+    {
+     "label": "Đủ",
+     "to": "gt"
+    },
+    {
+     "label": "Giá quá cao",
+     "to": "xin",
+     "loop": true
+    },
+    {
+     "label": "Không còn ngân sách",
+     "to": "khong"
+    }
+   ],
+   "decider": "ktt",
+   "timeLimit": "2 ngày"
+  },
+  {
+   "id": "gt",
+   "name": "Giá trị đơn từ 50 triệu đồng trở lên?",
+   "stage": "Duyệt",
+   "outcomes": [
+    {
+     "label": "Dưới 50 triệu",
+     "to": "soan"
+    },
+    {
+     "label": "Từ 50 triệu trở lên",
+     "to": "d3"
+    }
+   ]
+  },
+  {
+   "id": "d3",
+   "name": "Giám đốc xét duyệt",
+   "stage": "Duyệt",
+   "outcomes": [
+    {
+     "label": "Đồng ý",
+     "to": "soan"
+    },
+    {
+     "label": "Chọn nhà cung cấp khác",
+     "to": "chon",
+     "loop": true
+    },
+    {
+     "label": "Từ chối",
+     "to": "khong"
+    }
+   ],
+   "decider": "gd"
+  },
+  {
+   "id": "dat",
+   "name": "Hàng có đạt không?",
+   "stage": "Nhận hàng",
+   "outcomes": [
+    {
+     "label": "Đạt",
+     "to": "nhap"
+    },
+    {
+     "label": "Không đạt",
+     "to": "doi"
+    },
+    {
+     "label": "Không đạt quá 2 lần",
+     "to": "huy"
+    }
+   ],
+   "decider": "it"
+  },
+  {
+   "id": "hd",
+   "name": "Hoá đơn có đúng không?",
+   "stage": "Thanh toán và bàn giao",
+   "outcomes": [
+    {
+     "label": "Đúng",
+     "to": "tra"
+    },
+    {
+     "label": "Sai",
+     "to": "lai"
+    }
+   ],
+   "decider": "kt",
+   "inputs": [
+    "Hoá đơn",
+    "Đơn đặt hàng",
+    "Biên bản kiểm tra"
+   ]
+  }
+ ],
+ "ends": [
+  {
+   "id": "xong",
+   "name": "Đã mua xong"
+  },
+  {
+   "id": "kho",
+   "name": "Đã cấp từ kho"
+  },
+  {
+   "id": "khong",
+   "name": "Không mua",
+   "description": "Nhân viên đề xuất được báo lý do"
+  },
+  {
+   "id": "daHuy",
+   "name": "Đã huỷ đơn"
+  }
+ ],
+ "connections": [
+  {
+   "from": "can",
+   "to": "phieu"
+  },
+  {
+   "from": "phieu",
+   "to": "ton"
+  },
+  {
+   "from": "cap",
+   "to": "kho"
+  },
+  {
+   "from": "tim",
+   "to": "xin"
+  },
+  {
+   "from": "xin",
+   "to": "bang"
+  },
+  {
+   "from": "bang",
+   "to": "chon"
+  },
+  {
+   "from": "chon",
+   "to": "d1"
+  },
+  {
+   "from": "soan",
+   "to": "xem"
+  },
+  {
+   "from": "xem",
+   "to": "ky"
+  },
+  {
+   "from": "ky",
+   "to": "don"
+  },
+  {
+   "from": "don",
+   "to": "coc"
+  },
+  {
+   "from": "coc",
+   "to": "giao"
+  },
+  {
+   "from": "giao",
+   "to": "dem"
+  },
+  {
+   "from": "dem",
+   "to": "test"
+  },
+  {
+   "from": "test",
+   "to": "dat"
+  },
+  {
+   "from": "doi",
+   "to": "giao",
+   "loop": true,
+   "limit": 2
+  },
+  {
+   "from": "huy",
+   "to": "daHuy"
+  },
+  {
+   "from": "nhap",
+   "to": "hd"
+  },
+  {
+   "from": "lai",
+   "to": "hd",
+   "loop": true
+  },
+  {
+   "from": "tra",
+   "to": "ban"
+  },
+  {
+   "from": "ban",
+   "to": "luu"
+  },
+  {
+   "from": "luu",
+   "to": "xong"
+  }
+ ]
+}

@@ -1,0 +1,121 @@
+// Writes the invented test processes.
+import { writeFileSync } from 'node:fs';
+const here = new URL('.', import.meta.url).pathname;
+const lang = 'vi';
+const step = (id, name, role, stage = '') => ({ id, name, role, stage, description: `Mô tả cho việc: ${name.toLowerCase()}.`, inputs: ['Hồ sơ liên quan'], outputs: ['Biên bản ghi nhận'] });
+
+const purchase = {
+  version: 1,
+  lang,
+  title: 'Phê duyệt mua sắm thiết bị văn phòng',
+  summary: 'Từ khi có đề nghị mua đến khi thanh toán xong.',
+  roles: [{ id: 'nv', name: 'Người đề nghị' }, { id: 'tbp', name: 'Trưởng bộ phận' }, { id: 'kt', name: 'Kế toán' }, { id: 'gd', name: 'Giám đốc' }],
+  starts: [{ id: 's', name: 'Cần mua thiết bị' }],
+  steps: [step('dn', 'Lập phiếu đề nghị mua', 'nv'), step('bg', 'Lấy ba báo giá', 'nv'), step('dat', 'Đặt hàng', 'kt'), step('nhan', 'Nhận và kiểm hàng', 'nv'), step('tt', 'Thanh toán', 'kt')],
+  decisions: [
+    { id: 'd1', name: 'Trưởng bộ phận có đồng ý không?', decider: 'tbp', outcomes: [{ label: 'Đồng ý', to: 'bg' }, { label: 'Cần bổ sung', to: 'dn', loop: true, limit: 2 }, { label: 'Từ chối', to: 'huy' }] },
+    { id: 'd2', name: 'Giá trị trên 50 triệu?', decider: 'kt', outcomes: [{ label: 'Trên 50 triệu', to: 'd3' }, { label: 'Từ 50 triệu trở xuống', to: 'dat' }] },
+    { id: 'd3', name: 'Giám đốc có duyệt không?', decider: 'gd', outcomes: [{ label: 'Duyệt', to: 'dat' }, { label: 'Không duyệt', to: 'huy' }] },
+    { id: 'd4', name: 'Hàng có đúng và đủ không?', decider: 'nv', outcomes: [{ label: 'Đúng', to: 'tt' }, { label: 'Sai hoặc thiếu', to: 'dat', loop: true }] },
+  ],
+  ends: [{ id: 'xong', name: 'Đã mua xong' }, { id: 'huy', name: 'Không mua' }],
+  connections: [{ from: 's', to: 'dn' }, { from: 'dn', to: 'd1' }, { from: 'bg', to: 'd2' }, { from: 'dat', to: 'nhan' }, { from: 'nhan', to: 'd4' }, { from: 'tt', to: 'xong' }],
+};
+
+// About thirty steps with long names, several decisions and loops.
+const names = [
+  'Tiếp nhận yêu cầu triển khai hệ thống quản lý kho từ khách hàng doanh nghiệp',
+  'Khảo sát hiện trạng quy trình xuất nhập tồn tại các chi nhánh ở miền Trung và miền Nam',
+  'Phỏng vấn người dùng chủ chốt để ghi nhận những vướng mắc thường gặp hằng ngày',
+  'Tổng hợp biên bản khảo sát và thống nhất phạm vi công việc với các bên',
+  'Lập phương án kỹ thuật kèm dự toán chi phí và kế hoạch bố trí nhân sự',
+  'Soạn thảo hợp đồng nguyên tắc và các phụ lục về bảo mật thông tin',
+  'Thu tiền tạm ứng đợt một theo đúng điều khoản đã ký trong hợp đồng',
+  'Thành lập nhóm dự án và phân công người chịu trách nhiệm từng hạng mục',
+  'Chuẩn hoá danh mục hàng hoá, đơn vị tính và mã vị trí trong kho',
+  'Làm sạch dữ liệu tồn kho đầu kỳ được chuyển từ các bảng tính cũ',
+  'Cấu hình quyền truy cập cho thủ kho, kế toán kho và quản lý chi nhánh',
+  'Thiết kế mẫu phiếu nhập, phiếu xuất và biên bản kiểm kê theo yêu cầu',
+  'Cài đặt môi trường thử nghiệm và nạp dữ liệu mẫu để chạy kiểm tra',
+  'Chạy kiểm thử nội bộ toàn bộ luồng nghiệp vụ từ nhập hàng đến trả hàng',
+  'Khắc phục các lỗi được ghi nhận trong đợt kiểm thử nội bộ',
+  'Tổ chức tập huấn cho thủ kho tại từng chi nhánh kèm tài liệu hướng dẫn',
+  'Người dùng chạy thử song song với cách làm cũ trong hai tuần liên tiếp',
+  'Thu thập ý kiến phản hồi và phân loại mức độ ưu tiên xử lý',
+  'Điều chỉnh cấu hình và biểu mẫu theo góp ý đã được thống nhất',
+  'Lập kế hoạch chuyển đổi chính thức vào ngày cuối tuần ít giao dịch',
+  'Kiểm kê thực tế toàn bộ kho để chốt số liệu trước khi chuyển đổi',
+  'Nhập số liệu chốt vào hệ thống mới và đối chiếu với sổ sách kế toán',
+  'Vận hành chính thức với nhân viên hỗ trợ trực tiếp tại chỗ',
+  'Theo dõi chênh lệch tồn kho hằng ngày trong tháng đầu tiên',
+  'Nghiệm thu từng hạng mục và ký biên bản bàn giao tài liệu',
+  'Xuất hoá đơn giá trị còn lại và theo dõi công nợ của khách hàng',
+  'Chuyển giao cho bộ phận hỗ trợ sau triển khai kèm lịch bảo trì',
+  'Tổng kết dự án và rút kinh nghiệm cho những lần triển khai sau',
+  'Gửi phiếu khảo sát mức độ hài lòng đến từng bộ phận đã sử dụng',
+  'Lưu trữ toàn bộ hồ sơ dự án vào kho tài liệu dùng chung của công ty',
+];
+const roles = [{ id: 'kd', name: 'Chuyên viên kinh doanh' }, { id: 'pm', name: 'Trưởng dự án triển khai giải pháp' }, { id: 'kt', name: 'Kỹ sư cấu hình hệ thống' }, { id: 'kh', name: 'Đại diện phía khách hàng' }];
+const phases = ['Khảo sát và đề xuất giải pháp tổng thể', 'Chuẩn bị dữ liệu và cấu hình', 'Kiểm thử, tập huấn và chạy thử', 'Chuyển đổi và nghiệm thu'];
+const groupOf = (i) => phases[i < 7 ? 0 : i < 13 ? 1 : i < 19 ? 2 : 3];
+const steps = names.map((n, i) => step(`b${i}`, n, roles[i % 4].id, groupOf(i)));
+const gate = (id, after, name, yes, no, noTo, extra = {}) => ({ id, name, decider: 'kh', stage: groupOf(after), outcomes: [{ label: yes, to: `b${after + 1}` }, { label: no, to: noTo, ...extra }] });
+const decisions = [
+  gate('q1', 4, 'Khách hàng có chấp thuận phương án và dự toán chi phí đã trình không?', 'Chấp thuận', 'Yêu cầu chỉnh sửa lại phương án', 'b4', { loop: true, limit: 3 }),
+  gate('q2', 14, 'Kết quả kiểm thử nội bộ đã đạt tiêu chí chấp nhận chưa?', 'Đạt', 'Chưa đạt', 'b13', { loop: true }),
+  gate('q3', 17, 'Người dùng có đồng ý chuyển sang dùng chính thức không?', 'Đồng ý', 'Cần điều chỉnh thêm', 'b16', { loop: true, limit: 2 }),
+  gate('q4', 24, 'Hồ sơ nghiệm thu đã đầy đủ chữ ký chưa?', 'Đầy đủ', 'Dừng dự án theo thoả thuận', 'huy'),
+];
+const after = new Map([[4, 'q1'], [14, 'q2'], [17, 'q3'], [24, 'q4']]);
+const connections = [{ from: 's', to: 'b0' }];
+names.forEach((_, i) => connections.push({ from: `b${i}`, to: after.get(i) ?? (i === names.length - 1 ? 'xong' : `b${i + 1}`) }));
+const stress = { version: 1, lang, title: 'Triển khai hệ thống quản lý kho cho khách hàng doanh nghiệp có nhiều chi nhánh trên toàn quốc', summary: 'Ví dụ thử sức với tên dài.', roles, starts: [{ id: 's', name: 'Khách hàng gửi yêu cầu' }], steps, decisions, ends: [{ id: 'xong', name: 'Dự án hoàn tất' }, { id: 'huy', name: 'Dự án dừng lại theo thoả thuận giữa hai bên' }], connections };
+
+writeFileSync(here + 'good-purchase.json', JSON.stringify(purchase, null, 1));
+writeFileSync(here + 'good-long.json', JSON.stringify(stress, null, 1));
+
+// A process with everything a page can show.
+const s = (id, name, role, stage, extra = {}) => ({ id, name, role, stage, ...extra });
+const hiring = {
+  version: 1,
+  lang,
+  title: 'Tuyển một nhân viên mới',
+  summary: 'Từ lúc cần thêm người đến ngày người mới đi làm.',
+  roles: [{ id: 'td', name: 'Chuyên viên tuyển dụng' }, { id: 'tp', name: 'Trưởng bộ phận' }, { id: 'ns', name: 'Phòng nhân sự' }],
+  stages: [{ name: 'Tìm ứng viên', about: 'Tìm và chọn người để mời phỏng vấn.' }, { name: 'Phỏng vấn', lead: 'tp' }, { name: 'Nhận việc' }],
+  starts: [{ id: 'canguoi', name: 'Cần thêm người', description: 'Trưởng bộ phận gửi yêu cầu tuyển.' }],
+  steps: [
+    s('tin', 'Đăng tin tuyển dụng', 'td', 'Tìm ứng viên', { description: 'Viết mô tả công việc và đăng lên các kênh.', inputs: ['Yêu cầu tuyển người', 'Khung lương'], outputs: ['Tin tuyển dụng'], tools: ['Trang tuyển dụng', 'Trang của công ty'] }),
+    s('loc', 'Lọc hồ sơ', 'td', 'Tìm ứng viên', { description: 'Đọc hồ sơ và chọn người phù hợp.', inputs: ['Hồ sơ ứng tuyển'], outputs: ['Danh sách rút gọn'], rules: ['Đủ số năm kinh nghiệm trong yêu cầu'], timeLimit: 'Trong 3 ngày làm việc' }),
+    s('goi', 'Gọi điện trao đổi', 'td', 'Tìm ứng viên', { inputs: ['Danh sách rút gọn'], outputs: ['Ghi chú cuộc gọi'], mayAsk: 'Hỏi trưởng bộ phận khi chưa chắc về chuyên môn.' }),
+    s('hen', 'Lên lịch phỏng vấn', 'td', 'Phỏng vấn', { outputs: ['Lịch hẹn'], tools: ['Lịch chung'] }),
+    s('pv', 'Phỏng vấn ứng viên', 'tp', 'Phỏng vấn', { inputs: ['Hồ sơ', 'Lịch hẹn'], outputs: ['Phiếu đánh giá'] }),
+    s('hop', 'Họp đánh giá', 'tp', 'Phỏng vấn', { inputs: ['Phiếu đánh giá'], outputs: ['Ý kiến chung'] }),
+    s('moi', 'Gửi thư mời nhận việc', 'ns', 'Nhận việc', { inputs: ['Khung lương'], outputs: ['Thư mời'] }),
+    s('ky', 'Ứng viên ký thư mời', undefined, 'Nhận việc', { needsPerson: true, timeLimit: '5 ngày' }),
+    s('don', 'Đón người mới', 'ns', 'Nhận việc', { description: 'Chuẩn bị máy tính, tài khoản và người hướng dẫn.' }),
+  ],
+  decisions: [
+    { id: 'tuyen', name: 'Có tuyển người này không?', decider: 'tp', stage: 'Phỏng vấn', description: 'Quyết sau buổi họp đánh giá.', rules: ['Điểm đánh giá trung bình từ 3 trên 5'], outcomes: [{ label: 'Tuyển', to: 'moi' }, { label: 'Cần gặp thêm', to: 'hen', loop: true, limit: 2 }, { label: 'Không tuyển', to: 'thoi' }] },
+  ],
+  ends: [{ id: 'xong', name: 'Người mới đi làm' }, { id: 'thoi', name: 'Cảm ơn và dừng lại' }],
+  connections: [{ from: 'canguoi', to: 'tin' }, { from: 'tin', to: 'loc' }, { from: 'loc', to: 'goi' }, { from: 'goi', to: 'hen' }, { from: 'hen', to: 'pv' }, { from: 'pv', to: 'hop' }, { from: 'hop', to: 'tuyen' }, { from: 'moi', to: 'ky' }, { from: 'ky', to: 'don' }, { from: 'don', to: 'xong' }],
+};
+writeFileSync(here + 'good-hiring.json', JSON.stringify(hiring, null, 1));
+
+// English, small, with a step inside a stage that goes back.
+const library = {
+  version: 1,
+  lang: 'en',
+  title: 'Buying a book a reader asks for',
+  roles: [{ id: 'lib', name: 'Librarian' }, { id: 'head', name: 'Head librarian' }],
+  starts: [{ id: 'ask', name: 'A reader asks for a book' }],
+  steps: [s('check', 'Check the budget', 'lib'), s('order', 'Order the book', 'lib', 'Buying'), s('receive', 'Receive the copy', 'lib', 'Buying'), s('fix', 'Send back a damaged copy', 'lib', 'Buying'), s('cat', 'Catalogue it', 'lib', 'Buying'), s('tell', 'Tell the reader', 'lib'), s('other', 'Suggest another library', 'lib')],
+  decisions: [
+    { id: 'buy', name: 'Buy the book?', decider: 'head', outcomes: [{ label: 'Yes', to: 'order' }, { label: 'No', to: 'other' }] },
+    { id: 'ok', name: 'Is the copy in good shape?', decider: 'lib', stage: 'Buying', outcomes: [{ label: 'Good', to: 'cat' }, { label: 'Damaged', to: 'fix' }] },
+  ],
+  ends: [{ id: 'done', name: 'The reader has an answer' }],
+  connections: [{ from: 'ask', to: 'check' }, { from: 'check', to: 'buy' }, { from: 'order', to: 'receive' }, { from: 'receive', to: 'ok' }, { from: 'fix', to: 'receive', loop: true, limit: 1 }, { from: 'cat', to: 'tell' }, { from: 'tell', to: 'done' }, { from: 'other', to: 'done' }],
+};
+writeFileSync(here + 'good-english.json', JSON.stringify(library, null, 1));

@@ -1,0 +1,31 @@
+{
+  "name": "process-flow",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One offline HTML file that turns any process into a clickable diagram.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "site": "node scripts/site.mjs",
+    "zip": "node scripts/zip.mjs",
+    "zip:check": "node scripts/zip.mjs --check",
+    "serve": "node scripts/serve.mjs",
+    "typecheck": "tsc",
+    "test": "node --test test/tool.test.mjs",
+    "test:browser": "node test/browser.mjs",
+    "test:site": "node test/site.mjs"
+  },
+  "dependencies": {
+    "@xyflow/react": "^13.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2"
+  }
+}

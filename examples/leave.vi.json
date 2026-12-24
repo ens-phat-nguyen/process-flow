@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "lang": "vi",
+  "title": "Xin nghỉ phép",
+  "summary": "Từ lúc nhân viên cần nghỉ đến lúc nghỉ phép",
+  "roles": [
+    { "id": "nv", "name": "Nhân viên" },
+    { "id": "tn", "name": "Trưởng nhóm" },
+    { "id": "ns", "name": "Nhân sự" }
+  ],
+  "starts": [{ "id": "can", "name": "Nhân viên cần nghỉ" }],
+  "steps": [
+    { "id": "don", "name": "Điền đơn xin nghỉ", "role": "nv", "inputs": ["Ngày nghỉ", "Lý do nghỉ"], "outputs": ["Đơn xin nghỉ"], "tools": ["Trang nội bộ"], "timeLimit": "Gửi trước ít nhất 3 ngày" },
+    { "id": "cong", "name": "Ghi ngày nghỉ vào bảng chấm công", "role": "ns", "tools": ["Bảng chấm công"] },
+    { "id": "giao", "name": "Bàn giao việc đang làm", "role": "nv", "description": "Bàn giao việc đang làm cho người thay", "outputs": ["Ghi chú bàn giao"] },
+    { "id": "nghi", "name": "Nghỉ phép", "role": "nv" },
+    { "id": "bao", "name": "Báo lý do không đồng ý", "role": "tn", "description": "Báo lý do cho nhân viên" }
+  ],
+  "decisions": [
+    { "id": "duyet", "name": "Có cho nghỉ không?", "decider": "tn", "inputs": ["Đơn xin nghỉ", "Lịch của nhóm"],
+      "outcomes": [ { "label": "Đồng ý", "to": "cong" }, { "label": "Không đồng ý", "to": "bao" } ] }
+  ],
+  "ends": [
+    { "id": "xong", "name": "Đã nghỉ phép" },
+    { "id": "dung", "name": "Quy trình dừng" }
+  ],
+  "connections": [
+    { "from": "can", "to": "don" },
+    { "from": "don", "to": "duyet" },
+    { "from": "cong", "to": "giao" },
+    { "from": "giao", "to": "nghi" },
+    { "from": "nghi", "to": "xong" },
+    { "from": "bao", "to": "dung" }
+  ]
+}

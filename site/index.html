@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>process-flow: Say how the work goes. Get the diagram.</title>
+<meta name="description" content="Tell your AI about any process. It asks a few questions and gives you one HTML page with a clickable diagram that works offline.">
+<link rel="canonical" href="https://ens-phat-nguyen.github.io/process-flow/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ens-phat-nguyen.github.io/process-flow/">
+<meta property="og:title" content="Say how the work goes. Get the diagram.">
+<meta property="og:description" content="Tell your AI about any process. It asks a few questions and gives you one HTML page with a clickable diagram that works offline.">
+<meta property="og:image" content="https://ens-phat-nguyen.github.io/process-flow/media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="vi_VN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1v9' stroke='%2323272e' stroke-width='3'/%3E%3Cpath d='M3 8l5 7 5-7z' fill='%239a4a06'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+<script src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="vi">Đến nội dung</span><span lang="en">Skip to content</span></a>
+<header class="bar">
+  <a class="name" href="./">process-flow</a>
+  <a class="gh" href="https://github.com/ens-phat-nguyen/process-flow">GitHub</a>
+  <div class="langs" role="group" aria-label="Ngôn ngữ / Language">
+    <button type="button" data-set="vi" lang="vi" aria-pressed="false">Tiếng Việt</button>
+    <button type="button" data-set="en" lang="en" aria-pressed="true">English</button>
+  </div>
+</header>
+<main id="main">
+<section class="hero" aria-labelledby="h1">
+  <div class="intro">
+    <h1 id="h1"><span lang="vi">Kể công việc chạy ra sao.<br><em>Nhận về sơ đồ.</em></span><span lang="en">Say how the work goes.<br><em>Get the diagram.</em></span></h1>
+    <p lang="vi" class="lead">Kể cho AI của bạn một quy trình bất kỳ. Nó hỏi vài câu rồi đưa bạn một trang sơ đồ bấm xem được, mở được khi không có mạng.</p><p lang="en" class="lead">Tell your AI about any process. It asks a few questions and hands you one page with a clickable diagram that works offline.</p>
+    <p class="actions">
+      <a class="button" href="process-flow.zip" download><span lang="vi">Tải skill (.zip)</span><span lang="en">Download the skill (.zip)</span></a>
+      <a class="button ghost" href="#examples"><span lang="vi">Xem ví dụ</span><span lang="en">See the examples</span></a>
+    </p>
+  </div>
+  <figure class="typed-in">
+    <figcaption><span lang="vi">Người dùng gõ</span><span lang="en">What was typed</span></figcaption>
+    <div class="bubble-wrap"><div class="bubble" lang="vi"><p>Vẽ giúp mình quy trình xin nghỉ phép.</p><p>Khi nhân viên cần nghỉ thì nhân viên điền đơn xin nghỉ trên trang nội bộ, ghi ngày nghỉ và lý do, gửi trước ít nhất 3 ngày. Trưởng nhóm xem lịch của nhóm rồi quyết định có cho nghỉ không. Nếu đồng ý, nhân sự ghi ngày nghỉ vào bảng chấm công, sau đó nhân viên bàn giao việc đang làm cho người thay bằng một ghi chú bàn giao. Xong thì nhân viên nghỉ phép. Nếu không đồng ý, trưởng nhóm báo lý do cho nhân viên và quy trình dừng ở đó.</p></div><div class="bubble" lang="en"><p>Draw our leave request process for me.</p><p>When an employee needs time off, they fill in the leave form on the intranet with the dates and the reason, at least 3 days ahead. The team lead looks at the team calendar and decides. If yes, HR records the leave on the timesheet, then the employee hands over their current work to the person covering, with a handover note. Then they take the leave. If no, the team lead tells them why and the process stops there.</p></div></div>
+    <button type="button" class="more" aria-expanded="false"><span lang="vi">Đọc hết</span><span lang="en">Read all</span></button>
+    <p lang="vi" class="time">Sơ đồ bên cạnh sẵn sàng sau <strong>13 giây</strong>.</p><p lang="en" class="time">The diagram was ready in <strong>13 seconds</strong>.</p>
+    <p lang="vi" class="note">Claude Sonnet, mức vừa, đo một lần, đưa đủ thông tin ngay. Nếu phải trả lời câu hỏi thì lâu hơn.</p><p lang="en" class="note">Claude Sonnet, medium effort, one run, everything said at once. Answering questions adds time. Typed in Vietnamese; this is an English translation of it and of the diagram.</p>
+  </figure>
+  <figure class="came-out">
+    <figcaption><span lang="vi">Sơ đồ nhận được. <span>Bấm vào một ô.</span></span><span lang="en">What came out. <span>Click a box.</span></span></figcaption>
+    <div class="paper">
+      <iframe lang="vi" data-src="demo/leave-vi.html" title="Sơ đồ quy trình xin nghỉ phép, bấm được" scrolling="no"></iframe>
+      <iframe lang="en" data-src="demo/leave-en.html" title="Clickable diagram of a leave request" scrolling="no"></iframe>
+      <noscript><a href="examples/leave-en.html"><img src="media/preview-leave-en.jpg" alt="Diagram of a leave request" width="960" height="720"></a></noscript>
+    </div>
+  </figure>
+</section>
+<section class="video" id="video" hidden aria-labelledby="h-video">
+  <div class="spine" aria-hidden="true"></div>
+  <h2 id="h-video"><span lang="vi">Xem một lần làm</span><span lang="en">Watch one being made</span></h2>
+  <div class="screen">
+    <video muted playsinline loop preload="none"></video>
+    <button type="button" class="play"><span class="on"><span lang="vi">Tạm dừng</span><span lang="en">Pause</span></span><span class="off"><span lang="vi">Phát</span><span lang="en">Play</span></span></button>
+  </div>
+</section>
+<div class="spine" aria-hidden="true"><span class="way"><span lang="vi">rồi làm thế nào?</span><span lang="en">how does it go?</span></span></div>
+<section class="how" aria-labelledby="h-how">
+  <h2 id="h-how"><span lang="vi">Bốn bước, không phải vẽ tay</span><span lang="en">Four steps, no drawing by hand</span></h2>
+  <ol class="path">
+    <li><span class="who"><span lang="vi">Bạn</span><span lang="en">You</span></span><h3><span lang="vi">Kể</span><span lang="en">Tell</span></h3><p><span lang="vi">Nói công việc chạy ra sao, bằng lời thường. Hoặc đưa tài liệu có sẵn.</span><span lang="en">Say how the work goes, in everyday words. Or hand over a document.</span></p></li><li><span class="who"><span lang="vi">AI và bạn</span><span lang="en">AI and you</span></span><h3><span lang="vi">Trả lời</span><span lang="en">Answer</span></h3><p><span lang="vi">AI hỏi phần còn thiếu, mỗi lần nhiều nhất ba câu ngắn. Chưa biết thì cứ nói chưa biết.</span><span lang="en">It asks for what is missing, at most three short questions at a time. “I don’t know” is a fine answer.</span></p></li><li><span class="who"><span lang="vi">Bạn</span><span lang="en">You</span></span><h3><span lang="vi">Mở</span><span lang="en">Open</span></h3><p><span lang="vi">Bạn nhận một tệp HTML. Mở bằng trình duyệt, bấm vào ô nào để xem chi tiết ô đó.</span><span lang="en">You get one HTML file. Open it in a browser and click any box for its detail.</span></p></li><li><span class="who"><span lang="vi">Bạn</span><span lang="en">You</span></span><h3><span lang="vi">Sửa</span><span lang="en">Change</span></h3><p><span lang="vi">Thấy sai thì nói. AI làm lại trang. Bạn không phải kéo thả gì cả.</span><span lang="en">Something wrong? Say so and the page is made again. Nothing to drag around.</span></p></li>
+  </ol>
+</section>
+<div class="spine" aria-hidden="true"></div>
+<section class="examples" id="examples" aria-labelledby="h-ex">
+  <h2 id="h-ex"><span lang="vi">Lời gõ vào, sơ đồ nhận ra</span><span lang="en">Words in, diagrams out</span></h2>
+  <p lang="vi" class="sub">Thời gian đo với Claude Sonnet, mức vừa, mỗi ví dụ một lần, đưa đủ thông tin ngay, tính đến lúc có tệp. Trả lời câu hỏi thì tốn thêm thời gian.</p><p lang="en" class="sub">Times measured with Claude Sonnet at medium effort, one run each, all information given at once, until the file was ready. Answering questions adds time. The three timed runs were typed in Vietnamese; their English versions are translations.</p>
+  <article class="example" id="ex-leave">
+  <div class="ex-words">
+    <p class="level"><span lang="vi">Đơn giản</span><span lang="en">Simple</span></p>
+    <h3><span lang="vi">Xin nghỉ phép</span><span lang="en">Requesting leave</span></h3>
+    <h4><span lang="vi">Lời đã gõ</span><span lang="en">What was typed</span></h4>
+    <details class="typed">
+      <summary><span lang="vi">Xem toàn bộ lời đã gõ</span><span lang="en">Read everything that was typed</span></summary>
+      <div class="said" lang="vi"><p>Vẽ giúp mình quy trình xin nghỉ phép.</p><p>Khi nhân viên cần nghỉ thì nhân viên điền đơn xin nghỉ trên trang nội bộ, ghi ngày nghỉ và lý do, gửi trước ít nhất 3 ngày. Trưởng nhóm xem lịch của nhóm rồi quyết định có cho nghỉ không. Nếu đồng ý, nhân sự ghi ngày nghỉ vào bảng chấm công, sau đó nhân viên bàn giao việc đang làm cho người thay bằng một ghi chú bàn giao. Xong thì nhân viên nghỉ phép. Nếu không đồng ý, trưởng nhóm báo lý do cho nhân viên và quy trình dừng ở đó.</p></div><div class="said" lang="en"><p>Draw our leave request process for me.</p><p>When an employee needs time off, they fill in the leave form on the intranet with the dates and the reason, at least 3 days ahead. The team lead looks at the team calendar and decides. If yes, HR records the leave on the timesheet, then the employee hands over their current work to the person covering, with a handover note. Then they take the leave. If no, the team lead tells them why and the process stops there.</p></div>
+    </details>
+    <p lang="vi" class="time">Máy làm xong trong <strong>13 giây</strong></p><p lang="en" class="time">Ready in <strong>13 seconds</strong></p>
+    
+  </div>
+  <div class="ex-shot">
+    <a lang="vi" href="examples/leave-vi.html"><img src="media/preview-leave-vi.jpg" width="960" height="720" loading="lazy" alt="Sơ đồ: Xin nghỉ phép"><span class="open">Mở cả trang</span></a>
+    <a lang="en" href="examples/leave-en.html"><img src="media/preview-leave-en.jpg" width="960" height="720" loading="lazy" alt="Diagram: Requesting leave"><span class="open">Open the full page</span></a>
+  </div>
+</article>
+  <article class="example" id="ex-hiring">
+  <div class="ex-words">
+    <p class="level"><span lang="vi">Vừa</span><span lang="en">Medium</span></p>
+    <h3><span lang="vi">Tuyển một nhân viên mới</span><span lang="en">Hiring a new employee</span></h3>
+    <h4><span lang="vi">Lời đã gõ</span><span lang="en">What was typed</span></h4>
+    <details class="typed">
+      <summary><span lang="vi">Xem toàn bộ lời đã gõ</span><span lang="en">Read everything that was typed</span></summary>
+      <div class="said" lang="vi"><p>Vẽ giúp mình quy trình tuyển một nhân viên mới.</p><p>Bắt đầu khi một bộ phận thiếu người.</p><p>Chuẩn bị: trưởng bộ phận viết bản mô tả công việc, cần có mức lương dự kiến. Nhân sự đăng tin lên trang tuyển dụng, trong 2 ngày.</p><p>Chọn hồ sơ: nhân sự lọc hồ sơ theo bản mô tả công việc, ra danh sách ngắn, tối đa 10 người. Nhân sự gọi điện từng người khoảng 15 phút để hỏi lương mong muốn và ngày đi làm được, ghi lại vào bảng ứng viên.</p><p>Phỏng vấn: nhân sự lên lịch phỏng vấn trên lịch chung. Trưởng bộ phận phỏng vấn ứng viên, cần hồ sơ và bản mô tả công việc, xong thì có phiếu đánh giá. Trưởng bộ phận và nhân sự họp đánh giá. Trưởng bộ phận quyết định có tuyển không, điểm trung bình phải từ 3 trên 5. Có ba khả năng: tuyển thì đi tiếp; cần gặp thêm thì quay lại bước lên lịch phỏng vấn, tối đa 2 lần; không tuyển thì nhân sự gửi thư cảm ơn và dừng.</p><p>Nhận việc: nhân sự gửi thư mời nhận việc, ứng viên trả lời trong 5 ngày. Ứng viên quyết định có nhận lời không. Nhận lời thì nhân sự chuẩn bị hợp đồng, bộ phận IT chuẩn bị máy tính và tài khoản trước ngày đi làm, rồi người mới đi làm là xong. Từ chối thì quay lại bước lọc hồ sơ.</p></div><div class="said" lang="en"><p>Draw our process for hiring a new employee.</p><p>It starts when a department is short of people.</p><p>Prepare: the department head writes the job description, with the expected salary. HR posts it on a job site, within 2 days.</p><p>Shortlist: HR screens applications against the job description, down to at most 10 people. HR phones each one for about 15 minutes to ask expected salary and start date, and notes it in the candidate sheet.</p><p>Interview: HR schedules interviews in the shared calendar. The department head interviews, using the application and the job description, and fills in a scorecard. The department head and HR meet. The department head decides; the average score must be at least 3 out of 5. Three answers: hire, carry on; meet again, back to scheduling, at most 2 times; do not hire, HR sends a thank-you letter and we stop.</p><p>Onboard: HR sends the offer letter and the candidate replies within 5 days. The candidate decides. If they accept, HR prepares the contract, IT sets up a computer and accounts before the first day, and the new person starts work. If they decline, go back to screening applications.</p></div>
+    </details>
+    <p lang="vi" class="time">Máy làm xong trong <strong>18 giây</strong></p><p lang="en" class="time">Ready in <strong>18 seconds</strong></p>
+    
+  </div>
+  <div class="ex-shot">
+    <a lang="vi" href="examples/hiring-vi.html"><img src="media/preview-hiring-vi.jpg" width="960" height="720" loading="lazy" alt="Sơ đồ: Tuyển một nhân viên mới"><span class="open">Mở cả trang</span></a>
+    <a lang="en" href="examples/hiring-en.html"><img src="media/preview-hiring-en.jpg" width="960" height="720" loading="lazy" alt="Diagram: Hiring a new employee"><span class="open">Open the full page</span></a>
+  </div>
+</article>
+  <article class="example" id="ex-purchase">
+  <div class="ex-words">
+    <p class="level"><span lang="vi">Phức tạp: nhiều cấp duyệt</span><span lang="en">Complex: several approvals</span></p>
+    <h3><span lang="vi">Mua thiết bị</span><span lang="en">Buying equipment</span></h3>
+    <h4><span lang="vi">Lời đã gõ</span><span lang="en">What was typed</span></h4>
+    <details class="typed">
+      <summary><span lang="vi">Xem toàn bộ lời đã gõ</span><span lang="en">Read everything that was typed</span></summary>
+      <div class="said" lang="vi"><p>Vẽ giúp mình quy trình mua thiết bị của công ty, từ lúc có nhu cầu đến lúc trả tiền xong.</p><p>Đề xuất: bắt đầu khi một bộ phận cần thiết bị. Nhân viên đề xuất viết phiếu đề xuất mua trên hệ thống mua hàng, ghi lý do và số lượng. Thủ kho kiểm tra tồn kho. Nếu còn hàng trong kho thì thủ kho cấp hàng cho nhân viên và kết thúc là "Đã cấp từ kho". Nếu hết hàng thì đi tiếp.</p><p>Báo giá: nhân viên mua hàng tìm nhà cung cấp, rồi xin báo giá, cần ít nhất 3 báo giá, trong 5 ngày. Nhân viên mua hàng lập bảng so sánh giá. Nhân viên mua hàng chọn nhà cung cấp đề nghị và ghi lý do vào bảng so sánh.</p><p>Duyệt: trưởng bộ phận xét duyệt đầu tiên, trong 1 ngày. Trưởng bộ phận đồng ý thì sang kế toán trưởng; yêu cầu bổ sung thì về lại bước viết phiếu đề xuất, tối đa 2 lần; từ chối thì dừng. Kế toán trưởng kiểm tra ngân sách còn đủ không, trong 2 ngày. Đủ thì đi tiếp; giá quá cao thì về lại bước xin báo giá; không còn ngân sách thì dừng. Sau đó xem giá trị đơn: từ 50 triệu đồng trở lên thì giám đốc xét duyệt, dưới 50 triệu thì đi thẳng sang đặt hàng. Giám đốc đồng ý thì sang đặt hàng; muốn chọn nhà cung cấp khác thì về lại bước chọn nhà cung cấp; từ chối thì dừng. Mọi trường hợp dừng ở phần duyệt đều là "Không mua", và nhân viên đề xuất được báo lý do.</p><p>Đặt hàng: nhân viên mua hàng soạn hợp đồng. Bộ phận pháp lý xem hợp đồng, có thể hỏi thêm nhà cung cấp. Giám đốc ký hợp đồng. Nhân viên mua hàng gửi đơn đặt hàng cho nhà cung cấp. Kế toán chuyển tiền đặt cọc 30%, cần hợp đồng đã ký.</p><p>Nhận hàng: nhà cung cấp giao hàng. Thủ kho kiểm đếm số lượng theo đơn đặt hàng. Bộ phận IT kiểm tra chất lượng, chạy thử từng máy, ra biên bản kiểm tra. Bộ phận IT quyết định hàng có đạt không. Đạt thì đi tiếp. Không đạt thì nhân viên mua hàng yêu cầu đổi hàng rồi nhà cung cấp giao lại, tối đa 2 lần. Quá 2 lần thì nhân viên mua hàng huỷ đơn và đòi lại tiền cọc, kết thúc là "Đã huỷ đơn".</p><p>Thanh toán và bàn giao: thủ kho nhập kho và dán mã tài sản. Kế toán đối chiếu hoá đơn với đơn đặt hàng và biên bản kiểm tra. Nếu hoá đơn sai thì nhân viên mua hàng yêu cầu nhà cung cấp gửi lại hoá đơn, rồi kế toán đối chiếu lại. Nếu đúng thì kế toán thanh toán 70% còn lại, trong 10 ngày. Thủ kho bàn giao thiết bị cho nhân viên đề xuất, hai bên ký biên bản bàn giao. Nhân viên mua hàng lưu hồ sơ. Kết thúc là "Đã mua xong".</p></div><div class="said" lang="en"><p>Draw how our company buys equipment, from the need to the final payment.</p><p>Request: it starts when a department needs equipment. The requesting employee writes a purchase request in the purchasing system, with the reason and quantity. The storekeeper checks stock. If it is in stock, it is issued and the case ends as "Issued from stock". If not, carry on.</p><p>Quotes: the buyer finds suppliers and asks for at least 3 quotes, in 5 days. The buyer compares prices, picks a supplier and notes why.</p><p>Approval: the department head reviews first, within 1 day: approve, ask for more information (back to the request, at most 2 times) or refuse. The chief accountant checks the budget within 2 days: enough, price too high (back to quotes) or no budget. An order of 50 million VND or more also goes to the director: approve, choose another supplier, or refuse. Every stop here is "Not buying", and the requester is told why.</p><p>Order: the buyer drafts the contract. Legal reviews it and may ask the supplier for more. The director signs. The buyer sends the purchase order. Accounting pays a 30% deposit, which needs the signed contract.</p><p>Receiving: the supplier delivers. The storekeeper counts the items. IT tests each machine and writes an inspection record, then decides pass or fail. On fail the buyer asks for a replacement, at most 2 times; after that the order is cancelled and the deposit reclaimed.</p><p>Payment and handover: the storekeeper puts it into stock with asset tags. Accounting matches the invoice to the order and inspection record; a wrong invoice is sent back. If correct, pay the other 70% within 10 days. The storekeeper hands over the equipment, both sides sign, and the buyer files the records.</p></div>
+    </details>
+    <p lang="vi" class="time">Máy làm xong trong <strong>25 giây</strong></p><p lang="en" class="time">Ready in <strong>25 seconds</strong></p>
+    
+  </div>
+  <div class="ex-shot">
+    <a lang="vi" href="examples/purchase-vi.html"><img src="media/preview-purchase-vi.jpg" width="960" height="720" loading="lazy" alt="Sơ đồ: Mua thiết bị"><span class="open">Mở cả trang</span></a>
+    <a lang="en" href="examples/purchase-en.html"><img src="media/preview-purchase-en.jpg" width="960" height="720" loading="lazy" alt="Diagram: Buying equipment"><span class="open">Open the full page</span></a>
+  </div>
+</article>
+  <article class="example" id="ex-complaints">
+  <div class="ex-words">
+    <p class="level"><span lang="vi">Có hỏi đáp và sửa lại</span><span lang="en">With a correction along the way</span></p>
+    <h3><span lang="vi">Xử lý khiếu nại của khách</span><span lang="en">Handling customer complaints</span></h3>
+    <h4><span lang="vi">Lời đã gõ</span><span lang="en">What was typed</span></h4>
+    <details class="typed">
+      <summary><span lang="vi">Xem toàn bộ lời đã gõ</span><span lang="en">Read everything that was typed</span></summary>
+      <div class="said" lang="vi"><p>bạn vẽ giúp cách bên mình xử lý khiếu nại của khách được không? mình cần cái gì đó để đưa cho người hỗ trợ mới xem</p><p>Khiếu nại đến qua email hoặc tổng đài. Nhân viên hỗ trợ tạo phiếu và trả lời, rồi tìm hiểu. Nếu cần hoàn tiền thì trưởng nhóm phải duyệt, rồi bộ phận tài chính chi. Trưởng nhóm không đồng ý thì nhân viên giải thích lý do cho khách. Xong khi khách nói là ổn.</p><p>Không hoàn tiền: nhân viên sửa hoặc giải thích, rồi hỏi khách đã ổn chưa. Chưa ổn thì chuyển cho quản lý hỗ trợ, người này gọi cho khách và đóng phiếu. Phiếu nằm trên phần mềm hỗ trợ, phải trả lời lần đầu trong 4 giờ. Thời hạn giải quyết xong thì mình không rõ.</p><p>À, trả lời lần đầu phải trong 2 giờ, không phải 4. Và đúng nhân viên đã tạo phiếu là người hỏi khách đã ổn chưa.</p></div><div class="said" lang="en"><p>can you draw how we deal with customer complaints? i need something to show the new support people</p><p>Complaints come in by email or the hotline. A support agent logs a ticket and replies, then looks into it. If a refund is needed the team lead has to approve it, then finance pays it. If the lead says no, the agent explains why to the customer. It's done when the customer says they're ok.</p><p>No refund: the agent fixes it or explains, then asks the customer if it's sorted. If they're not ok it goes to the support manager, who calls them and closes it. Tickets go in our helpdesk and the first reply is due within 4 hours. No idea about a time limit for solving it.</p><p>Actually the first reply has to go out within 2 hours, not 4. And the same agent who logged it asks the customer if it's sorted.</p></div>
+    </details>
+    
+    <p lang="vi" class="note">Ví dụ này được làm bằng tiếng Anh; lời gõ ở trên là bản dịch. Không đo thời gian.</p><p lang="en" class="note">Made in English, over more than one message. Not timed.</p>
+  </div>
+  <div class="ex-shot">
+    <a lang="vi" href="examples/complaints-en.html"><img src="media/preview-complaints-en.jpg" width="960" height="720" loading="lazy" alt="Sơ đồ: Xử lý khiếu nại của khách"><span class="open">Mở cả trang (tiếng Anh)</span></a>
+    <a lang="en" href="examples/complaints-en.html"><img src="media/preview-complaints-en.jpg" width="960" height="720" loading="lazy" alt="Diagram: Handling customer complaints"><span class="open">Open the full page</span></a>
+  </div>
+</article>
+</section>
+<div class="spine" aria-hidden="true"><span class="way"><span lang="vi">đến lượt bạn</span><span lang="en">your turn</span></span></div>
+<section class="install" id="install" aria-labelledby="h-in">
+  <h2 id="h-in"><span lang="vi">Cài đặt</span><span lang="en">Install it</span></h2>
+  <div class="decision">
+    <span class="pill"><span lang="vi">Cần quyết định</span><span lang="en">You decide</span></span>
+    <p class="question" id="q"><span lang="vi">Bạn dùng AI nào?</span><span lang="en">Which AI do you use?</span></p>
+  </div>
+  <div class="answers" role="tablist" aria-labelledby="q">
+    <button type="button" role="tab" id="tab-app" aria-controls="way-app" aria-selected="false"><span lang="vi">Ứng dụng Claude</span><span lang="en">The Claude app</span></button><button type="button" role="tab" id="tab-cc" aria-controls="way-cc" aria-selected="false"><span lang="vi">Claude Code</span><span lang="en">Claude Code</span></button><button type="button" role="tab" id="tab-codex" aria-controls="way-codex" aria-selected="false"><span lang="vi">Codex</span><span lang="en">Codex</span></button><button type="button" role="tab" id="tab-other" aria-controls="way-other" aria-selected="false"><span lang="vi">AI khác đọc được skill</span><span lang="en">Another AI that reads skills</span></button>
+  </div>
+  <div class="way-panel" role="tabpanel" id="way-app" aria-labelledby="tab-app" tabindex="0"><h3><span lang="vi">Ứng dụng Claude</span><span lang="en">The Claude app</span></h3><ol><li><span lang="vi">Tải tệp <code>process-flow.zip</code> ở trên. Không cần giải nén.</span><span lang="en">Download <code>process-flow.zip</code> above. Do not unzip it.</span></li><li><span lang="vi">Trong Settings, mục Capabilities, bật <b>Code execution and file creation</b> (bản mới gọi là <b>Create and edit files</b>).</span><span lang="en">In Settings, under Capabilities, turn on <b>Code execution and file creation</b> (newer layouts call it <b>Create and edit files</b>).</span></li><li><span lang="vi">Ở thanh bên, chọn <b>Plugins</b>, rồi <b>Add</b>, rồi <b>Upload plugin</b>, và chọn tệp zip.</span><span lang="en">In the sidebar choose <b>Plugins</b>, then <b>Add</b>, then <b>Upload plugin</b>, and pick the zip.</span></li><li><span lang="vi">Giao diện cũ: <b>Customize</b>, <b>Skills</b>, <b>+</b>, <b>Create skill</b>, <b>Upload a skill</b>.</span><span lang="en">Older layout: <b>Customize</b>, <b>Skills</b>, <b>+</b>, <b>Create skill</b>, <b>Upload a skill</b>.</span></li></ol><p lang="vi" class="note">Trong ứng dụng Claude, công cụ chạy trong vùng làm việc của Claude, nên máy bạn không cần cài gì thêm. Chúng tôi chưa thử bước tải lên này.</p><p lang="en" class="note">In the Claude app the tool runs in Claude’s own workspace, so there is nothing else to install. We have not tested this upload step yet.</p><p class="doc"><a href="https://support.claude.com/en/articles/12512180"><span lang="vi">Tài liệu chính thức</span><span lang="en">Official documentation</span></a></p></div><div class="way-panel" role="tabpanel" id="way-cc" aria-labelledby="tab-cc" tabindex="0"><h3><span lang="vi">Claude Code</span><span lang="en">Claude Code</span></h3><ol><li><span lang="vi">Tải và giải nén <code>process-flow.zip</code>.</span><span lang="en">Download and unzip <code>process-flow.zip</code>.</span></li><li><span lang="vi">Chuyển thư mục <code>process-flow</code> vào <code>~/.claude/skills/</code>, để có tệp <code>~/.claude/skills/process-flow/SKILL.md</code>.</span><span lang="en">Move the <code>process-flow</code> folder into <code>~/.claude/skills/</code>, so that you have <code>~/.claude/skills/process-flow/SKILL.md</code>.</span></li><li><span lang="vi">Gõ <code>/process-flow</code>, hoặc cứ nói bạn muốn vẽ quy trình nào.</span><span lang="en">Type <code>/process-flow</code>, or just say which process you want drawn.</span></li></ol><p lang="vi" class="note">Máy bạn cần có Node hoặc Python 3.</p><p lang="en" class="note">Your computer needs Node or Python 3.</p><p class="doc"><a href="https://code.claude.com/docs/en/skills"><span lang="vi">Tài liệu chính thức</span><span lang="en">Official documentation</span></a></p></div><div class="way-panel" role="tabpanel" id="way-codex" aria-labelledby="tab-codex" tabindex="0"><h3><span lang="vi">Codex</span><span lang="en">Codex</span></h3><ol><li><span lang="vi">Tải và giải nén <code>process-flow.zip</code>.</span><span lang="en">Download and unzip <code>process-flow.zip</code>.</span></li><li><span lang="vi">Chuyển thư mục <code>process-flow</code> vào <code>~/.agents/skills/</code>.</span><span lang="en">Move the <code>process-flow</code> folder into <code>~/.agents/skills/</code>.</span></li><li><span lang="vi">Gõ <code>$process-flow</code>, hoặc cứ nói bạn muốn vẽ quy trình nào.</span><span lang="en">Type <code>$process-flow</code>, or just say which process you want drawn.</span></li></ol><p lang="vi" class="note">Máy bạn cần có Node hoặc Python 3.</p><p lang="en" class="note">Your computer needs Node or Python 3.</p><p class="doc"><a href="https://learn.chatgpt.com/docs/build-skills"><span lang="vi">Tài liệu chính thức</span><span lang="en">Official documentation</span></a></p></div><div class="way-panel" role="tabpanel" id="way-other" aria-labelledby="tab-other" tabindex="0"><h3><span lang="vi">AI khác đọc được skill</span><span lang="en">Another AI that reads skills</span></h3><ol><li><span lang="vi">Tìm trong tài liệu của công cụ đó thư mục chứa skill (thư mục có tệp <code>SKILL.md</code>).</span><span lang="en">Look in your tool’s documentation for its skills folder (folders that hold a <code>SKILL.md</code>).</span></li><li><span lang="vi">Giải nén <code>process-flow.zip</code> vào thư mục đó.</span><span lang="en">Unzip <code>process-flow.zip</code> into that folder.</span></li><li><span lang="vi">Bảo nó dùng skill <code>process-flow</code>.</span><span lang="en">Ask it to use the <code>process-flow</code> skill.</span></li></ol><p lang="vi" class="note">Máy bạn cần có Node hoặc Python 3.</p><p lang="en" class="note">Your computer needs Node or Python 3.</p><p class="doc"><a href="https://agentskills.io/"><span lang="vi">Về định dạng skill</span><span lang="en">About the skill format</span></a></p></div>
+  <p class="get"><a class="button" href="process-flow.zip" download><span lang="vi">Tải skill (.zip)</span><span lang="en">Download the skill (.zip)</span></a></p>
+</section>
+<div class="spine" aria-hidden="true"></div>
+<section class="use" aria-labelledby="h-use">
+  <h2 id="h-use"><span lang="vi">Chép một câu và gửi</span><span lang="en">Copy a sentence and send it</span></h2>
+  <ul>
+  <li><h3><span lang="vi">Quy trình mới</span><span lang="en">A new process</span></h3><p class="say"><span lang="vi">Vẽ giúp mình quy trình xin nghỉ phép của nhóm. Thiếu gì thì hỏi mình.</span><span lang="en">Draw our team’s leave request process. Ask me whatever is missing.</span></p><button type="button" class="copy"><span lang="vi">Chép</span><span lang="en">Copy</span></button></li><li><h3><span lang="vi">Từ tài liệu có sẵn</span><span lang="en">From a document you have</span></h3><p class="say"><span lang="vi">Đây là tài liệu quy trình của bên mình. Vẽ thành sơ đồ, chỉ lấy những gì có trong đó và hỏi mình chỗ chưa rõ.</span><span lang="en">Here is our procedure document. Turn it into a diagram, use only what it says, and ask me about anything unclear.</span></p><button type="button" class="copy"><span lang="vi">Chép</span><span lang="en">Copy</span></button></li><li><h3><span lang="vi">Sửa trang đã làm</span><span lang="en">Change an earlier page</span></h3><p class="say"><span lang="vi">Trong trang quy trình này, kế toán chuyển tiền trong 3 ngày chứ không phải 2. Sửa giúp mình.</span><span lang="en">In this process page, finance pays within 3 days, not 2. Please change it.</span></p><button type="button" class="copy"><span lang="vi">Chép</span><span lang="en">Copy</span></button></li>
+  </ul>
+  <p class="sr" role="status" id="copied"></p>
+</section>
+<div class="spine" aria-hidden="true"></div>
+<section class="faq" aria-labelledby="h-faq">
+  <h2 id="h-faq"><span lang="vi">Hỏi nhanh</span><span lang="en">Short questions</span></h2>
+  <details><summary><span lang="vi">Có tốn tiền không?</span><span lang="en">Does it cost anything?</span></summary><p><span lang="vi">Skill và trang sơ đồ không thu phí. AI bạn đang dùng làm phần việc, nên tính vào gói AI của bạn.</span><span lang="en">The skill and the page charge nothing. Your own AI does the work, so it counts against your AI plan.</span></p></details><details><summary><span lang="vi">Ai xem được dữ liệu?</span><span lang="en">Who sees the data?</span></summary><p><span lang="vi">Trang sơ đồ không gửi gì đi đâu cả. Nhưng những gì bạn gõ vào AI thì đến nhà cung cấp AI đó, theo điều khoản của họ.</span><span lang="en">The diagram page sends nothing anywhere. What you type to your AI does go to that AI’s provider, under their terms.</span></p></details><details><summary><span lang="vi">Đưa lên mạng hoặc in được không?</span><span lang="en">Can I host or print the page?</span></summary><p><span lang="vi">Đưa lên được: đó là một tệp HTML, đặt ở đâu cũng được hoặc gửi kèm email. Trang được làm để xem trên màn hình; nút in của trình duyệt chỉ in phần đang hiện, chưa in được cả sơ đồ.</span><span lang="en">You can host it: it is one HTML file, so put it anywhere or send it by email. It is made for screens; the browser’s print command prints only the part on screen, not the whole diagram.</span></p></details><details><summary><span lang="vi">Không có mạng có xem được không?</span><span lang="en">Does it work offline?</span></summary><p><span lang="vi">Có. Trang đã tạo mở được mà không cần mạng. Lúc tạo và sửa thì vẫn cần AI của bạn.</span><span lang="en">Yes. A finished page opens without a network. Making or changing it still needs your AI.</span></p></details>
+</section>
+<div class="spine" aria-hidden="true"></div>
+<p class="end"><a class="button" href="process-flow.zip" download><span lang="vi">Tải skill và vẽ quy trình đầu tiên</span><span lang="en">Download and draw your first process</span></a></p>
+</main>
+<footer>
+  <p><span lang="vi">Sơ đồ được vẽ bằng React Flow và phần mềm nguồn mở khác.</span><span lang="en">Diagrams are drawn with React Flow and other open-source software.</span> <a href="notices.txt"><span lang="vi">Giấy phép của bên thứ ba</span><span lang="en">Third-party notices</span></a></p>
+  <p><span lang="vi">Trang này không theo dõi và không dùng cookie.</span><span lang="en">This page has no tracking and no cookies.</span></p>
+</footer>
+</body>
+</html>

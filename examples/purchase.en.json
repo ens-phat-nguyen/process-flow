@@ -1,0 +1,496 @@
+{
+ "version": 1,
+ "lang": "en",
+ "title": "Buying equipment",
+ "summary": "From the need to the final payment",
+ "roles": [
+  {
+   "id": "nv",
+   "name": "Requesting employee"
+  },
+  {
+   "id": "tk",
+   "name": "Storekeeper"
+  },
+  {
+   "id": "mh",
+   "name": "Buyer"
+  },
+  {
+   "id": "tbp",
+   "name": "Department head"
+  },
+  {
+   "id": "ktt",
+   "name": "Chief accountant"
+  },
+  {
+   "id": "gd",
+   "name": "Director"
+  },
+  {
+   "id": "pl",
+   "name": "Legal"
+  },
+  {
+   "id": "ncc",
+   "name": "Supplier"
+  },
+  {
+   "id": "it",
+   "name": "IT"
+  },
+  {
+   "id": "kt",
+   "name": "Accounting"
+  }
+ ],
+ "starts": [
+  {
+   "id": "can",
+   "name": "A department needs equipment"
+  }
+ ],
+ "steps": [
+  {
+   "id": "phieu",
+   "name": "Write the purchase request",
+   "role": "nv",
+   "stage": "Request",
+   "inputs": [
+    "Why it is needed",
+    "Quantity"
+   ],
+   "outputs": [
+    "Purchase request"
+   ],
+   "tools": [
+    "Purchasing system"
+   ]
+  },
+  {
+   "id": "cap",
+   "name": "Issue from stock",
+   "role": "tk",
+   "stage": "Request"
+  },
+  {
+   "id": "tim",
+   "name": "Find suppliers",
+   "role": "mh",
+   "stage": "Quotes"
+  },
+  {
+   "id": "xin",
+   "name": "Ask for quotes",
+   "role": "mh",
+   "stage": "Quotes",
+   "outputs": [
+    "Quotes"
+   ],
+   "rules": [
+    "At least 3 quotes"
+   ],
+   "timeLimit": "5 days"
+  },
+  {
+   "id": "bang",
+   "name": "Compare the prices",
+   "role": "mh",
+   "stage": "Quotes",
+   "inputs": [
+    "Quotes"
+   ],
+   "outputs": [
+    "Price comparison"
+   ]
+  },
+  {
+   "id": "chon",
+   "name": "Pick the proposed supplier",
+   "role": "mh",
+   "stage": "Quotes",
+   "inputs": [
+    "Price comparison"
+   ],
+   "outputs": [
+    "Reason for the choice, noted in the comparison"
+   ]
+  },
+  {
+   "id": "soan",
+   "name": "Draft the contract",
+   "role": "mh",
+   "stage": "Order",
+   "outputs": [
+    "Contract"
+   ]
+  },
+  {
+   "id": "xem",
+   "name": "Review the contract",
+   "role": "pl",
+   "stage": "Order",
+   "inputs": [
+    "Contract"
+   ],
+   "mayAsk": "Legal may ask the supplier for more"
+  },
+  {
+   "id": "ky",
+   "name": "Sign the contract",
+   "role": "gd",
+   "stage": "Order",
+   "inputs": [
+    "Contract"
+   ],
+   "outputs": [
+    "Signed contract"
+   ],
+   "needsPerson": true
+  },
+  {
+   "id": "don",
+   "name": "Send the purchase order to the supplier",
+   "role": "mh",
+   "stage": "Order",
+   "outputs": [
+    "Purchase order"
+   ]
+  },
+  {
+   "id": "coc",
+   "name": "Pay the 30% deposit",
+   "role": "kt",
+   "stage": "Order",
+   "inputs": [
+    "Signed contract"
+   ]
+  },
+  {
+   "id": "giao",
+   "name": "Deliver the goods",
+   "role": "ncc",
+   "stage": "Receive"
+  },
+  {
+   "id": "dem",
+   "name": "Count the items",
+   "role": "tk",
+   "stage": "Receive",
+   "inputs": [
+    "Purchase order"
+   ]
+  },
+  {
+   "id": "test",
+   "name": "Check quality",
+   "role": "it",
+   "stage": "Receive",
+   "description": "Test each machine",
+   "outputs": [
+    "Inspection record"
+   ]
+  },
+  {
+   "id": "doi",
+   "name": "Ask for a replacement",
+   "role": "mh",
+   "stage": "Receive"
+  },
+  {
+   "id": "huy",
+   "name": "Cancel and reclaim the deposit",
+   "role": "mh",
+   "stage": "Receive"
+  },
+  {
+   "id": "nhap",
+   "name": "Put into stock and tag as assets",
+   "role": "tk",
+   "stage": "Pay and hand over"
+  },
+  {
+   "id": "lai",
+   "name": "Ask for the invoice again",
+   "role": "mh",
+   "stage": "Pay and hand over"
+  },
+  {
+   "id": "tra",
+   "name": "Pay the remaining 70%",
+   "role": "kt",
+   "stage": "Pay and hand over",
+   "timeLimit": "10 days"
+  },
+  {
+   "id": "ban",
+   "name": "Hand the equipment to the requester",
+   "role": "tk",
+   "stage": "Pay and hand over",
+   "description": "Both sides sign the handover record",
+   "outputs": [
+    "Handover record"
+   ],
+   "needsPerson": true
+  },
+  {
+   "id": "luu",
+   "name": "File the records",
+   "role": "mh",
+   "stage": "Pay and hand over"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "ton",
+   "name": "Check stock: is it available?",
+   "stage": "Request",
+   "outcomes": [
+    {
+     "label": "In stock",
+     "to": "cap"
+    },
+    {
+     "label": "Out of stock",
+     "to": "tim"
+    }
+   ],
+   "decider": "tk"
+  },
+  {
+   "id": "d1",
+   "name": "Department head review",
+   "stage": "Approve",
+   "outcomes": [
+    {
+     "label": "Yes",
+     "to": "d2"
+    },
+    {
+     "label": "Needs more information",
+     "to": "phieu",
+     "loop": true,
+     "limit": 2
+    },
+    {
+     "label": "Decline",
+     "to": "khong"
+    }
+   ],
+   "decider": "tbp",
+   "timeLimit": "1 day"
+  },
+  {
+   "id": "d2",
+   "name": "Is there enough budget?",
+   "stage": "Approve",
+   "outcomes": [
+    {
+     "label": "Enough",
+     "to": "gt"
+    },
+    {
+     "label": "Price too high",
+     "to": "xin",
+     "loop": true
+    },
+    {
+     "label": "No budget left",
+     "to": "khong"
+    }
+   ],
+   "decider": "ktt",
+   "timeLimit": "2 days"
+  },
+  {
+   "id": "gt",
+   "name": "Order of 50 million VND or more?",
+   "stage": "Approve",
+   "outcomes": [
+    {
+     "label": "Under 50 million",
+     "to": "soan"
+    },
+    {
+     "label": "50 million or more",
+     "to": "d3"
+    }
+   ]
+  },
+  {
+   "id": "d3",
+   "name": "Director review",
+   "stage": "Approve",
+   "outcomes": [
+    {
+     "label": "Yes",
+     "to": "soan"
+    },
+    {
+     "label": "Choose another supplier",
+     "to": "chon",
+     "loop": true
+    },
+    {
+     "label": "Decline",
+     "to": "khong"
+    }
+   ],
+   "decider": "gd"
+  },
+  {
+   "id": "dat",
+   "name": "Do the goods pass?",
+   "stage": "Receive",
+   "outcomes": [
+    {
+     "label": "Pass",
+     "to": "nhap"
+    },
+    {
+     "label": "Fail",
+     "to": "doi"
+    },
+    {
+     "label": "Fails more than 2 times",
+     "to": "huy"
+    }
+   ],
+   "decider": "it"
+  },
+  {
+   "id": "hd",
+   "name": "Is the invoice correct?",
+   "stage": "Pay and hand over",
+   "outcomes": [
+    {
+     "label": "Correct",
+     "to": "tra"
+    },
+    {
+     "label": "Wrong",
+     "to": "lai"
+    }
+   ],
+   "decider": "kt",
+   "inputs": [
+    "Invoice",
+    "Purchase order",
+    "Inspection record"
+   ]
+  }
+ ],
+ "ends": [
+  {
+   "id": "xong",
+   "name": "Purchase complete"
+  },
+  {
+   "id": "kho",
+   "name": "Issued from stock"
+  },
+  {
+   "id": "khong",
+   "name": "Not buying",
+   "description": "The requester is told why"
+  },
+  {
+   "id": "daHuy",
+   "name": "Order cancelled"
+  }
+ ],
+ "connections": [
+  {
+   "from": "can",
+   "to": "phieu"
+  },
+  {
+   "from": "phieu",
+   "to": "ton"
+  },
+  {
+   "from": "cap",
+   "to": "kho"
+  },
+  {
+   "from": "tim",
+   "to": "xin"
+  },
+  {
+   "from": "xin",
+   "to": "bang"
+  },
+  {
+   "from": "bang",
+   "to": "chon"
+  },
+  {
+   "from": "chon",
+   "to": "d1"
+  },
+  {
+   "from": "soan",
+   "to": "xem"
+  },
+  {
+   "from": "xem",
+   "to": "ky"
+  },
+  {
+   "from": "ky",
+   "to": "don"
+  },
+  {
+   "from": "don",
+   "to": "coc"
+  },
+  {
+   "from": "coc",
+   "to": "giao"
+  },
+  {
+   "from": "giao",
+   "to": "dem"
+  },
+  {
+   "from": "dem",
+   "to": "test"
+  },
+  {
+   "from": "test",
+   "to": "dat"
+  },
+  {
+   "from": "doi",
+   "to": "giao",
+   "loop": true,
+   "limit": 2
+  },
+  {
+   "from": "huy",
+   "to": "daHuy"
+  },
+  {
+   "from": "nhap",
+   "to": "hd"
+  },
+  {
+   "from": "lai",
+   "to": "hd",
+   "loop": true
+  },
+  {
+   "from": "tra",
+   "to": "ban"
+  },
+  {
+   "from": "ban",
+   "to": "luu"
+  },
+  {
+   "from": "luu",
+   "to": "xong"
+  }
+ ]
+}

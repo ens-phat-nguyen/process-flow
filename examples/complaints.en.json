@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "lang": "en",
+  "title": "How we handle customer complaints",
+  "summary": "From a complaint by email or hotline to closing it",
+  "roles": [
+    {
+      "id": "agent",
+      "name": "Support agent"
+    },
+    {
+      "id": "lead",
+      "name": "Team lead"
+    },
+    {
+      "id": "fin",
+      "name": "Finance"
+    },
+    {
+      "id": "mgr",
+      "name": "Support manager"
+    },
+    {
+      "id": "cust",
+      "name": "Customer"
+    }
+  ],
+  "starts": [
+    {
+      "id": "in",
+      "name": "Complaint by email or hotline"
+    }
+  ],
+  "steps": [
+    {
+      "id": "log",
+      "name": "Log a ticket",
+      "role": "agent",
+      "tools": [
+        "Helpdesk"
+      ],
+      "stage": "Log, reply and look into it"
+    },
+    {
+      "id": "reply",
+      "name": "Send first reply",
+      "role": "agent",
+      "timeLimit": "Within 2 hours",
+      "stage": "Log, reply and look into it"
+    },
+    {
+      "id": "look",
+      "name": "Look into the complaint",
+      "role": "agent",
+      "stage": "Log, reply and look into it"
+    },
+    {
+      "id": "fix",
+      "name": "Fix it or explain",
+      "role": "agent",
+      "stage": "Refund or fix"
+    },
+    {
+      "id": "pay",
+      "name": "Pay the refund",
+      "role": "fin",
+      "stage": "Refund or fix"
+    },
+    {
+      "id": "why",
+      "name": "Explain why no refund",
+      "role": "agent",
+      "stage": "Refund or fix"
+    },
+    {
+      "id": "ask",
+      "name": "Ask the customer if it is sorted",
+      "role": "agent",
+      "description": "Done by the same agent who logged the ticket.",
+      "stage": "Check it's sorted"
+    },
+    {
+      "id": "call",
+      "name": "Call the customer and close it",
+      "role": "mgr",
+      "stage": "Check it's sorted"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "need",
+      "name": "Is a refund needed?",
+      "outcomes": [
+        {
+          "label": "No",
+          "to": "fix"
+        },
+        {
+          "label": "Yes",
+          "to": "appr"
+        }
+      ],
+      "stage": "Log, reply and look into it"
+    },
+    {
+      "id": "appr",
+      "name": "Approve the refund?",
+      "decider": "lead",
+      "outcomes": [
+        {
+          "label": "Yes",
+          "to": "pay"
+        },
+        {
+          "label": "No",
+          "to": "why"
+        }
+      ],
+      "stage": "Refund or fix"
+    },
+    {
+      "id": "ok",
+      "name": "Is the customer OK?",
+      "decider": "cust",
+      "outcomes": [
+        {
+          "label": "Yes",
+          "to": "done"
+        },
+        {
+          "label": "No",
+          "to": "call"
+        }
+      ],
+      "stage": "Check it's sorted"
+    }
+  ],
+  "ends": [
+    {
+      "id": "done",
+      "name": "Done: customer is OK"
+    },
+    {
+      "id": "closed",
+      "name": "Closed by support manager"
+    }
+  ],
+  "connections": [
+    {
+      "from": "in",
+      "to": "log"
+    },
+    {
+      "from": "log",
+      "to": "reply"
+    },
+    {
+      "from": "reply",
+      "to": "look"
+    },
+    {
+      "from": "look",
+      "to": "need"
+    },
+    {
+      "from": "fix",
+      "to": "ask"
+    },
+    {
+      "from": "pay",
+      "to": "ask"
+    },
+    {
+      "from": "why",
+      "to": "ask"
+    },
+    {
+      "from": "ask",
+      "to": "ok"
+    },
+    {
+      "from": "call",
+      "to": "closed"
+    }
+  ]
+}

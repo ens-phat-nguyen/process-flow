@@ -1,0 +1,129 @@
+{
+ "version": 1,
+ "lang": "en",
+ "title": "Requesting leave",
+ "summary": "From needing time off to taking it",
+ "roles": [
+  {
+   "id": "nv",
+   "name": "Employee"
+  },
+  {
+   "id": "tn",
+   "name": "Team lead"
+  },
+  {
+   "id": "ns",
+   "name": "HR"
+  }
+ ],
+ "starts": [
+  {
+   "id": "can",
+   "name": "An employee needs time off"
+  }
+ ],
+ "steps": [
+  {
+   "id": "don",
+   "name": "Fill in the leave form",
+   "role": "nv",
+   "inputs": [
+    "Leave dates",
+    "Reason"
+   ],
+   "outputs": [
+    "Leave form"
+   ],
+   "tools": [
+    "Intranet"
+   ],
+   "timeLimit": "Send at least 3 days ahead"
+  },
+  {
+   "id": "cong",
+   "name": "Record the leave on the timesheet",
+   "role": "ns",
+   "tools": [
+    "Timesheet"
+   ]
+  },
+  {
+   "id": "giao",
+   "name": "Hand over current work",
+   "role": "nv",
+   "description": "Hand over current work to the person covering",
+   "outputs": [
+    "Handover note"
+   ]
+  },
+  {
+   "id": "nghi",
+   "name": "Take leave",
+   "role": "nv"
+  },
+  {
+   "id": "bao",
+   "name": "Explain why it is refused",
+   "role": "tn",
+   "description": "Tell the employee why"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "duyet",
+   "name": "Approve the leave?",
+   "decider": "tn",
+   "inputs": [
+    "Leave form",
+    "Team calendar"
+   ],
+   "outcomes": [
+    {
+     "label": "Yes",
+     "to": "cong"
+    },
+    {
+     "label": "No",
+     "to": "bao"
+    }
+   ]
+  }
+ ],
+ "ends": [
+  {
+   "id": "xong",
+   "name": "Leave taken"
+  },
+  {
+   "id": "dung",
+   "name": "Process stops"
+  }
+ ],
+ "connections": [
+  {
+   "from": "can",
+   "to": "don"
+  },
+  {
+   "from": "don",
+   "to": "duyet"
+  },
+  {
+   "from": "cong",
+   "to": "giao"
+  },
+  {
+   "from": "giao",
+   "to": "nghi"
+  },
+  {
+   "from": "nghi",
+   "to": "xong"
+  },
+  {
+   "from": "bao",
+   "to": "dung"
+  }
+ ]
+}

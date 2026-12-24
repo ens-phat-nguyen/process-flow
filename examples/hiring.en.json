@@ -1,0 +1,265 @@
+{
+ "version": 1,
+ "lang": "en",
+ "title": "Hiring a new employee",
+ "summary": "From a team being short of people to the new person starting work",
+ "roles": [
+  {
+   "id": "tbp",
+   "name": "Department head"
+  },
+  {
+   "id": "ns",
+   "name": "HR"
+  },
+  {
+   "id": "uv",
+   "name": "Candidate"
+  },
+  {
+   "id": "it",
+   "name": "IT"
+  },
+  {
+   "id": "nm",
+   "name": "New employee"
+  }
+ ],
+ "starts": [
+  {
+   "id": "thieu",
+   "name": "A department is short of people"
+  }
+ ],
+ "steps": [
+  {
+   "id": "mota",
+   "name": "Write the job description",
+   "role": "tbp",
+   "stage": "Prepare",
+   "outputs": [
+    "Job description"
+   ],
+   "rules": [
+    "Must include the expected salary"
+   ]
+  },
+  {
+   "id": "dang",
+   "name": "Post the job ad",
+   "role": "ns",
+   "stage": "Prepare",
+   "tools": [
+    "Job site"
+   ],
+   "timeLimit": "Within 2 days"
+  },
+  {
+   "id": "loc",
+   "name": "Screen applications",
+   "role": "ns",
+   "stage": "Shortlist",
+   "inputs": [
+    "Job description"
+   ],
+   "outputs": [
+    "Shortlist"
+   ],
+   "rules": [
+    "At most 10 people on the shortlist"
+   ]
+  },
+  {
+   "id": "goi",
+   "name": "Phone each person",
+   "role": "ns",
+   "stage": "Shortlist",
+   "description": "About 15 minutes each, to ask expected salary and start date",
+   "outputs": [
+    "Notes in the candidate sheet"
+   ],
+   "tools": [
+    "Candidate sheet"
+   ]
+  },
+  {
+   "id": "lich",
+   "name": "Schedule interviews",
+   "role": "ns",
+   "stage": "Interview",
+   "tools": [
+    "Shared calendar"
+   ]
+  },
+  {
+   "id": "pv",
+   "name": "Interview candidates",
+   "role": "tbp",
+   "stage": "Interview",
+   "inputs": [
+    "Application",
+    "Job description"
+   ],
+   "outputs": [
+    "Scorecard"
+   ]
+  },
+  {
+   "id": "hop",
+   "name": "Review meeting",
+   "role": "tbp",
+   "stage": "Interview",
+   "description": "Department head and HR meet"
+  },
+  {
+   "id": "camon",
+   "name": "Send a thank-you letter",
+   "role": "ns",
+   "stage": "Interview"
+  },
+  {
+   "id": "moi",
+   "name": "Send the offer letter",
+   "role": "ns",
+   "stage": "Onboard",
+   "outputs": [
+    "Offer letter"
+   ],
+   "timeLimit": "Candidate replies within 5 days"
+  },
+  {
+   "id": "hd",
+   "name": "Prepare the contract",
+   "role": "ns",
+   "stage": "Onboard",
+   "outputs": [
+    "Contract"
+   ]
+  },
+  {
+   "id": "may",
+   "name": "Set up a computer and accounts",
+   "role": "it",
+   "stage": "Onboard",
+   "outputs": [
+    "Computer",
+    "Accounts"
+   ],
+   "timeLimit": "Before the first day"
+  },
+  {
+   "id": "dilam",
+   "name": "Start work",
+   "role": "nm",
+   "stage": "Onboard"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "tuyen",
+   "name": "Hire this person?",
+   "decider": "tbp",
+   "stage": "Interview",
+   "rules": [
+    "Average score must be at least 3 out of 5"
+   ],
+   "outcomes": [
+    {
+     "label": "Hire",
+     "to": "moi"
+    },
+    {
+     "label": "Meet again",
+     "to": "lich",
+     "loop": true,
+     "limit": 2
+    },
+    {
+     "label": "Do not hire",
+     "to": "camon"
+    }
+   ]
+  },
+  {
+   "id": "nhan",
+   "name": "Accept the offer?",
+   "decider": "uv",
+   "stage": "Onboard",
+   "outcomes": [
+    {
+     "label": "Accept",
+     "to": "hd"
+    },
+    {
+     "label": "Decline",
+     "to": "loc",
+     "loop": true
+    }
+   ]
+  }
+ ],
+ "ends": [
+  {
+   "id": "xong",
+   "name": "New employee has started"
+  },
+  {
+   "id": "dung",
+   "name": "Stop, not hiring"
+  }
+ ],
+ "connections": [
+  {
+   "from": "thieu",
+   "to": "mota"
+  },
+  {
+   "from": "mota",
+   "to": "dang"
+  },
+  {
+   "from": "dang",
+   "to": "loc"
+  },
+  {
+   "from": "loc",
+   "to": "goi"
+  },
+  {
+   "from": "goi",
+   "to": "lich"
+  },
+  {
+   "from": "lich",
+   "to": "pv"
+  },
+  {
+   "from": "pv",
+   "to": "hop"
+  },
+  {
+   "from": "hop",
+   "to": "tuyen"
+  },
+  {
+   "from": "camon",
+   "to": "dung"
+  },
+  {
+   "from": "moi",
+   "to": "nhan"
+  },
+  {
+   "from": "hd",
+   "to": "may"
+  },
+  {
+   "from": "may",
+   "to": "dilam"
+  },
+  {
+   "from": "dilam",
+   "to": "xong"
+  }
+ ]
+}

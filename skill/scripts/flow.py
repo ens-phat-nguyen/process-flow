@@ -1,0 +1,426 @@
+#!/usr/bin/env python3
+"""Checks the data of a process and writes the page. No packages. flow.mjs does exactly the same.
+
+  python3 flow.py check data.json
+  python3 flow.py build data.json [-o page.html]
+  python3 flow.py extract page.html [-o data.json]
+"""
+import json
+import os
+import re
+import sys
+
+SLOT = '<script type="application/json" id="data">'
+END = '</' + 'script>'
+ID = re.compile(r'[A-Za-z][A-Za-z0-9_-]*\Z')
+PLACEHOLDERS = ['chưa rõ', 'không rõ', 'chưa biết', 'không biết', 'unknown', 'not known', 'n/a', 'tbd', 'todo', '?', '...', '…']
+KEYS = {
+    'top': ['version', 'lang', 'title', 'summary', 'roles', 'stages', 'starts', 'steps', 'decisions', 'ends', 'connections'],
+    'roles': ['id', 'name', 'about'],
+    'stages': ['name', 'about', 'lead'],
+    'starts': ['id', 'name', 'description'],
+    'steps': ['id', 'name', 'role', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'needsPerson', 'mayAsk'],
+    'decisions': ['id', 'name', 'decider', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'mayAsk', 'outcomes'],
+    'ends': ['id', 'name', 'description'],
+    'outcomes': ['label', 'to', 'when', 'loop', 'limit'],
+    'connections': ['from', 'to', 'label', 'when', 'loop', 'limit'],
+}
+LISTS = ['inputs', 'outputs', 'tools', 'rules']
+ITEMS = ['starts', 'steps', 'decisions', 'ends']
+
+
+class Bad(Exception):
+    pass
+
+
+def syntax(s):
+    """Where the text stops being JSON, or None."""
+    n = len(s)
+    i = 0
+
+    def fail(expected):
+        before = s[:i].split('\n')
+        raise Bad(len(before), len(before[-1]) + 1, expected)
+
+    def at(k):
+        return s[k] if k < n else ''
+
+    def space():
+        nonlocal i
+        while i < n and s[i] in ' \t\r\n':
+            i += 1
+
+    def string():
+        nonlocal i
+        i += 1
+        while i < n and s[i] != '"':
+            if s[i] < ' ':
+                fail('no line break or control character inside a string')
+            if s[i] == '\\':
+                i += 1
+                if at(i) == 'u':
+                    if not re.match(r'[0-9a-fA-F]{4}\Z', s[i + 1:i + 5]):
+                        fail('four hex digits after \\u')
+                    i += 4
+                elif not at(i) or at(i) not in '"\\/bfnrt':
+                    fail('a valid escape after \\')
+            i += 1
+        if at(i) != '"':
+            fail('a closing "')
+        i += 1
+
+    def value(depth):
+        nonlocal i
+        space()
+        if depth > 40:
+            fail('less nesting')
+        c = at(i)
+        if c in ('{', '['):
+            end = '}' if c == '{' else ']'
+            i += 1
+            space()
+            if at(i) == end:
+                i += 1
+                return
+            while True:
+                if c == '{':
+                    space()
+                    if at(i) != '"':
+                        fail('a key in double quotes (no trailing comma)')
+                    string()
+                    space()
+                    if at(i) != ':':
+                        fail(':')
+                    i += 1
+                value(depth + 1)
+                space()
+                if at(i) == end:
+                    i += 1
+                    return
+                if at(i) != ',':
+                    fail(', or %s (a " inside a string must be written \\")' % end)
+                i += 1
+        if c == '"':
+            return string()
+        word = re.match(r'(-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?|true|false|null)', s[i:i + 40])
+        if not word:
+            fail('a value (no trailing comma, no comment)')
+        i += len(word.group(0))
+
+    try:
+        value(0)
+        space()
+        if i < n:
+            fail('the end of the file')
+    except Bad as e:
+        return e.args
+    return None
+
+
+def is_whole(v):
+    return not isinstance(v, bool) and isinstance(v, (int, float)) and v == int(v)
+
+
+def check(data):
+    problems = []
+
+    def add(path, what):
+        problems.append('%s: %s' % (path, what))
+
+    if not isinstance(data, dict):
+        return ['(top): the file must hold one object { ... }.']
+    visible = []
+
+    def text(obj, key, path, required):
+        if key not in obj:
+            if required:
+                add(path, '"%s" is missing. Add it.' % key)
+            return ''
+        v = obj[key]
+        if not isinstance(v, str):
+            add('%s.%s' % (path, key), 'must be a text in quotes.')
+            return ''
+        clean = v.strip()
+        if required and not clean:
+            add('%s.%s' % (path, key), 'is empty. Write it.')
+        if clean.lower() in PLACEHOLDERS:
+            add('%s.%s' % (path, key), '"%s" is a placeholder. When the person does not know something, leave the field out.' % clean)
+        if clean:
+            visible.append(('%s.%s' % (path, key), clean))
+        return clean
+
+    def keys(obj, kind, path):
+        for k in obj:
+            if k not in KEYS[kind]:
+                add(path, '"%s" is not a field here. Fields: %s.' % (k, ', '.join(KEYS[kind])))
+
+    def items_of(obj, key, path):
+        if key not in obj:
+            return []
+        v = obj[key]
+        if not isinstance(v, list):
+            add(path + key, 'must be a list [ ... ].')
+            return []
+        out = []
+        for i, x in enumerate(v):
+            p = '%s%s[%d]' % (path, key, i)
+            if isinstance(x, dict):
+                out.append((x, p))
+            else:
+                add(p, 'must be an object { ... }.')
+        return out
+
+    keys(data, 'top', '(top)')
+    version = data.get('version', 1)
+    if isinstance(version, bool) or version != 1:
+        add('version', 'must be 1.')
+    if data.get('lang') not in ('vi', 'en'):
+        add('lang', 'must be "vi" or "en": the language of the process. For another language use "en".')
+    text(data, 'title', '(top)', True)
+    text(data, 'summary', '(top)', False)
+
+    roles = {}
+    for r, path in items_of(data, 'roles', ''):
+        keys(r, 'roles', path)
+        rid = r.get('id') if isinstance(r.get('id'), str) else ''
+        if not ID.match(rid):
+            add(path + '.id', 'must be letters without accents, digits, - or _, starting with a letter.')
+        elif rid in roles:
+            add(path + '.id', '"%s" is used twice. Give each role its own id.' % rid)
+        roles[rid] = True
+        text(r, 'name', path, True)
+        text(r, 'about', path, False)
+
+    def role(obj, key, path):
+        v = obj.get(key, '')
+        if v != '' and not (isinstance(v, str) and v in roles):
+            add('%s.%s' % (path, key), '"%s" is not the id of a role. Use one of: %s, add the role to "roles", or leave "%s" out.' % (v, ', '.join(roles) or '(none yet)', key))
+
+    items = {}
+    every = []
+    stages = set()
+    links = []
+
+    def link(obj, path, source):
+        if 'loop' in obj and not isinstance(obj['loop'], bool):
+            add(path + '.loop', 'must be true or false.')
+        limit = obj.get('limit')
+        if 'limit' in obj and not (is_whole(limit) and limit > 0):
+            add(path + '.limit', 'must be a whole number above 0.')
+        if 'limit' in obj and obj.get('loop') is not True:
+            add(path + '.limit', 'only a way that goes back has a limit. Add "loop": true or remove "limit".')
+        text(obj, 'when', path, False)
+        to = obj.get('to') if isinstance(obj.get('to'), str) else ''
+        links.append({'from': source, 'to': to, 'path': path, 'loop': obj.get('loop') is True})
+
+    for kind in ITEMS:
+        for x, path in items_of(data, kind, ''):
+            keys(x, kind, path)
+            iid = x.get('id') if isinstance(x.get('id'), str) else ''
+            name = text(x, 'name', path, True)
+            if not ID.match(iid):
+                add(path + '.id', 'must be letters without accents, digits, - or _, starting with a letter.')
+            elif iid in items:
+                add(path + '.id', '"%s" is used twice (also at %s). Give each box its own id.' % (iid, items[iid]['path']))
+            else:
+                item = {'id': iid, 'kind': kind, 'path': path, 'label': '"%s"' % (name or iid)}
+                items[iid] = item
+                every.append(item)
+            text(x, 'description', path, False)
+            for key in ('timeLimit', 'mayAsk'):
+                if key in KEYS[kind]:
+                    text(x, key, path, False)
+            if 'stage' in KEYS[kind]:
+                stage = text(x, 'stage', path, False)
+                if stage:
+                    stages.add(stage)
+            for key in LISTS:
+                if key not in KEYS[kind] or key not in x:
+                    continue
+                if not isinstance(x[key], list):
+                    add('%s.%s' % (path, key), 'must be a list of texts ["...", "..."].')
+                else:
+                    for i, v in enumerate(x[key]):
+                        text({i: v}, i, '%s.%s' % (path, key), True)
+            if kind == 'steps':
+                role(x, 'role', path)
+                if 'needsPerson' in x and not isinstance(x['needsPerson'], bool):
+                    add(path + '.needsPerson', 'must be true or false.')
+            if kind == 'decisions':
+                role(x, 'decider', path)
+                outcomes = items_of(x, 'outcomes', path + '.')
+                if len(outcomes) < 2:
+                    add(path + '.outcomes', 'the decision "%s" needs at least two outcomes, for example the yes way and the no way. Ask the person what happens otherwise.' % name)
+                for o, p in outcomes:
+                    keys(o, 'outcomes', p)
+                    text(o, 'label', p, True)
+                    link(o, p, iid)
+
+    for c, path in items_of(data, 'connections', ''):
+        keys(c, 'connections', path)
+        text(c, 'label', path, False)
+        source = c.get('from') if isinstance(c.get('from'), str) else ''
+        a = items.get(source)
+        if not a:
+            add(path + '.from', 'there is no box with the id "%s".' % source)
+        elif a['kind'] == 'ends':
+            add(path + '.from', '%s is an end. Nothing leads out of an end.' % a['label'])
+        elif a['kind'] == 'decisions':
+            add(path, '%s is a decision. Write its ways in its own "outcomes", not in "connections".' % a['label'])
+        link(c, path, source)
+
+    good = []
+    for l in links:
+        a = items.get(l['from'])
+        if not a:
+            continue
+        b = items.get(l['to'])
+        if not b:
+            add(l['path'] + '.to', '%s leads to "%s", but there is no box with that id. Add the box or point to another.' % (a['label'], l['to']))
+        elif b['kind'] == 'starts':
+            add(l['path'] + '.to', '%s leads into the start %s. Point to the first step instead.' % (a['label'], b['label']))
+        elif a is b:
+            add(l['path'] + '.to', '%s leads to itself. Point to another box.' % a['label'])
+        else:
+            good.append(l)
+    for s, path in items_of(data, 'stages', ''):
+        keys(s, 'stages', path)
+        name = text(s, 'name', path, True)
+        text(s, 'about', path, False)
+        role(s, 'lead', path)
+        if name and name not in stages:
+            add(path + '.name', 'no step or decision has "stage": "%s". Use the same words, or remove this entry.' % name)
+    if not any(i['kind'] == 'starts' for i in every):
+        add('starts', 'is missing. Say where the work begins.')
+    if not any(i['kind'] == 'ends' for i in every):
+        add('ends', 'is missing. Say where the work ends.')
+    if not any(i['kind'] in ('steps', 'decisions') for i in every):
+        add('steps', 'is missing. A process needs at least one step.')
+
+    out = {}
+    into = {}
+    for l in good:
+        out.setdefault(l['from'], []).append(l)
+        into.setdefault(l['to'], []).append(l)
+    for i in every:
+        if i['kind'] in ('starts', 'steps') and not out.get(i['id']):
+            add(i['path'], '%s leads nowhere. Add a connection from "%s" to the next step or to an end.' % (i['label'], i['id']))
+
+    # Reachable from a start. A part that is cut off is named where it begins, not box by box.
+    def walk(first, step):
+        seen = list(dict.fromkeys(first))
+        known = set(seen)
+        for node in seen:
+            for x in step(node):
+                if x not in known:
+                    known.add(x)
+                    seen.append(x)
+        return known
+
+    starts = [i['id'] for i in every if i['kind'] == 'starts']
+    reached = walk(starts, lambda k: [l['to'] for l in out.get(k, [])])
+    if starts:
+        lost = [i for i in every if i['id'] not in reached]
+        heads = [i for i in lost if not any(not l['loop'] and l['from'] not in reached for l in into.get(i['id'], []))]
+        for i in heads or lost[:1]:
+            add(i['path'], '%s cannot be reached from a start. Connect an earlier step to it, or remove it.' % i['label'])
+
+    # A circle that nothing marks. Without recursion: a long process must not overflow.
+    state = {}
+    for first in starts + [i['id'] for i in every]:
+        if first in state:
+            continue
+        state[first] = 1
+        stack = [(first, iter(out.get(first, [])))]
+        while stack:
+            node, rest = stack[-1]
+            l = next(rest, None)
+            if l is None:
+                state[node] = 2
+                stack.pop()
+            elif not l['loop']:
+                if state.get(l['to']) == 1:
+                    add(l['path'], 'this way goes back from %s to %s. Mark it with "loop": true.' % (items[l['from']]['label'], items[l['to']]['label']))
+                elif l['to'] not in state:
+                    state[l['to']] = 1
+                    stack.append((l['to'], iter(out.get(l['to'], []))))
+
+    # Only when nothing else is wrong: another fault is then not the cause.
+    ends = [i['id'] for i in every if i['kind'] == 'ends']
+    finishes = walk(ends, lambda k: [l['from'] for l in into.get(k, [])])
+    stuck = next((i for i in every if i['id'] in reached and i['id'] not in finishes), None)
+    if ends and stuck and not problems:
+        add(stuck['path'], 'from %s no end can be reached. Add a way out of this circle.' % stuck['label'])
+
+    # The page must never show an internal code.
+    codes = [c for c in list(items) + list(roles) if len(c) >= 3 and re.search(r'[0-9_-]', c)]
+    for path, value in visible:
+        for code in codes:
+            if re.search(r'(^|[^A-Za-z0-9_-])%s($|[^A-Za-z0-9_-])' % code, value):
+                add(path, 'shows the internal code "%s". Write the name of the step or person instead.' % code)
+    return problems
+
+
+def escape_html(s):
+    return re.sub(r'[&<>"\']', lambda m: '&#%d;' % ord(m.group(0)), s)
+
+
+def read(path):
+    with open(path, encoding='utf-8', errors='replace', newline='') as f:
+        return f.read().lstrip('\ufeff')
+
+
+def write(path, text):
+    with open(path, 'w', encoding='utf-8', errors='replace', newline='') as f:
+        f.write(text)
+
+
+def stop(code, message):
+    print(message)
+    sys.exit(code)
+
+
+def main(args):
+    command, source_path, flag, output = (args + [None] * 4)[:4]
+    if command not in ('check', 'build', 'extract') or not source_path or (flag is not None and (flag != '-o' or not output)):
+        stop(2, 'Usage: check <data.json> | build <data.json> [-o <page.html>] | extract <page.html> [-o <data.json>]')
+    try:
+        source = read(source_path)
+    except OSError:
+        stop(2, 'Cannot read %s' % source_path)
+    if command == 'extract':
+        start = source.find(SLOT)
+        end = source.find(END, start + len(SLOT))
+        body = 'null' if start < 0 else source[start + len(SLOT):end].strip()
+        if body == 'null':
+            stop(1, '%s holds no process data.' % source_path)
+        to = output or re.sub(r'\.html?\Z', '', source_path, flags=re.I) + '.json'
+        write(to, body + '\n')
+        stop(0, 'Wrote %s' % os.path.abspath(to))
+    bad = syntax(source)
+    if bad:
+        stop(1, '%s is not valid JSON: line %d, column %d: expected %s.' % ((source_path,) + bad))
+    data = json.loads(source)
+    problems = check(data)
+    if problems:
+        stop(1, '%d problem(s). Fix them in %s and run again.\n%s' % (len(problems), source_path, '\n'.join('%d. %s' % (i + 1, p) for i, p in enumerate(problems))))
+    if command == 'check':
+        stop(0, 'OK: no problems.')
+    template = read(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'page.html'))
+    empty = SLOT + 'null' + END
+    if empty not in template:
+        stop(2, 'assets/page.html has no empty place for data.')
+    # With every "<" escaped, the data cannot end the element it sits in.
+    page = template.replace('<html lang="vi">', '<html lang="%s">' % data['lang'], 1)
+    page = page.replace('<title></title>', '<title>%s</title>' % escape_html(data['title'].strip()), 1)
+    page = page.replace(empty, SLOT + source.strip().replace('<', '\\u003c') + END, 1)
+    to = output or re.sub(r'\.(json|txt)\Z', '', source_path, flags=re.I) + '.html'
+    write(to, page)
+    stop(0, 'Wrote %s' % os.path.abspath(to))
+
+
+if __name__ == '__main__':
+    # A terminal on Windows may not take Vietnamese text by itself.
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8', newline='\n')
+    main(sys.argv[1:])
