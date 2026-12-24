@@ -5,7 +5,7 @@ it asks a few questions, and you get a file that opens in a browser and works of
 
 [![A leave request told to an AI, then the diagram it made](site/media/readme-en.webp)](https://ens-phat-nguyen.github.io/process-flow/)
 
-**[See it working](https://ens-phat-nguyen.github.io/process-flow/)** · **[Download the skill (.zip)](site/process-flow.zip)**
+**[See it working](https://ens-phat-nguyen.github.io/process-flow/)** · **[Download the skill (.zip)](https://ens-phat-nguyen.github.io/process-flow/process-flow.zip)**
 
 ## Install
 
@@ -32,7 +32,7 @@ what you type to your AI goes to that AI's provider.
 process-flow là một skill biến một quy trình bất kỳ thành một trang HTML có sơ đồ bấm xem được. Bạn kể cho AI
 công việc chạy ra sao, AI hỏi vài câu, bạn nhận một tệp mở bằng trình duyệt, không cần mạng.
 
-Tải [tệp zip](site/process-flow.zip), thêm vào AI của bạn theo bảng trên, rồi nói: "Vẽ giúp mình quy trình xin
+Tải [tệp zip](https://ens-phat-nguyen.github.io/process-flow/process-flow.zip), thêm vào AI của bạn theo bảng trên, rồi nói: "Vẽ giúp mình quy trình xin
 nghỉ phép của nhóm. Thiếu gì thì hỏi mình." Hướng dẫn từng bước bằng tiếng Việt có trên
 [trang giới thiệu](https://ens-phat-nguyen.github.io/process-flow/?lang=vi).
 
