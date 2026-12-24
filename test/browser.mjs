@@ -258,6 +258,31 @@ for (const engine of [chromium, webkit, firefox]) {
     await page.fill('.search input', 'mẫu số 17');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('.detail h2')?.textContent.includes('Mẫu số 17'));
+    // A label of a fact breaks inside a word only when that word alone is wider than what holds it.
+    const broken = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.facts dt, .detail dt')].flatMap((dt) => {
+          const room = dt.closest('.panel, .body').clientWidth - 40;
+          const text = dt.firstChild;
+          const ruler = document.createElement('canvas').getContext('2d');
+          ruler.font = getComputedStyle(dt).font;
+          return [...text.textContent.matchAll(/\S+/g)]
+            .filter((m) => {
+              const range = document.createRange();
+              range.setStart(text, m.index);
+              range.setEnd(text, m.index + m[0].length);
+              return range.getClientRects().length > 1 && ruler.measureText(m[0]).width < room;
+            })
+            .map((m) => m[0]);
+        }),
+      );
+    await page.evaluate(() => (location.hash = '#t4'));
+    await page.waitForSelector('.things .facts dt');
+    assert.deepEqual(await broken(), [], `${where}: a label on a card is broken inside a word`);
+    await page.locator('.things .person', { hasText: 'Lịch chung' }).click();
+    await page.waitForSelector('.detail dt');
+    assert.deepEqual(await broken(), [], `${where}: a label in the detail is broken inside a word`);
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('.facts dt, .facts dd, .detail dt, .detail dd')].filter((e) => e.getBoundingClientRect().right > e.closest('.panel, .body').getBoundingClientRect().right + 1).length), 0, `${where}: a fact runs out of its card`);
     assert.deepEqual(wrong, [], where);
     await context.close();
     console.log('ok', where);

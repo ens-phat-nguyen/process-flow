@@ -132,6 +132,12 @@ const tabs = {
     { id: 'dc', name: 'Dụng cụ', question: 'Dùng công cụ gì?', icon: 'tool', items: [{ id: 'lc', name: 'Lịch chung', links: ['hen', 'pv'] }] },
   ],
 };
+// A short label beside a long text, a long word as a label, and a word wider than any card.
+tabs.tabs[3].items[0].facts = [
+  { label: 'Cleaning', text: 'With disinfectant between one visitor and the next, and again every evening' },
+  { label: 'Maintenancecontractnumber', text: 'Held by the office, renewed every January together with the insurance' },
+  { label: 'Supercalifragilisticexpialidocious'.repeat(4), text: 'ok' },
+];
 writeFileSync(here + 'good-tabs.json', JSON.stringify(tabs, null, 1));
 
 // The hard shapes of a drawing. A way out that is written before the way on, with its end written first;
