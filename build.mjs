@@ -26,11 +26,14 @@ const notice = (own) => `# Third-party notices\n\n## The diagram page (skill/ass
 
 // Neither text may end its own element, or start the comment state that would hide the end.
 const inScript = (s) => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+// The skill's number, from the one place that holds it. Readers do not see it.
+const version = /^  version: "([^"]+)"/m.exec(readFileSync('skill/SKILL.md', 'utf8'))[1];
 const html = `<!doctype html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="process-flow ${version}">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
 <title></title>
 <style>${file('.css').replace(/<\/style/gi, '<\\/style')}</style>

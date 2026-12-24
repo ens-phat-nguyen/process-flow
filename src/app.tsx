@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas, PersonMark } from './canvas.tsx';
 import { layout, type Placed } from './layout.ts';
-import type { Group, Part } from './model.ts';
-import { address, tabIcon, tabOf, Chip, data, doc, embed, go, Icon, open, parts, read, views, type View } from './shared.tsx';
+import type { Group, Model, Part } from './model.ts';
+import { address, ROLE_ICON, tabIcon, tabOf, Chip, data, doc, embed, go, Icon, open, parts, read, views, type View } from './shared.tsx';
 import { t } from './text.ts';
 import './viewer.css';
 import './style.css';
@@ -89,6 +89,7 @@ function Legend() {
     main: data.edges.some((e) => e.way === 'main'),
     other: data.edges.some((e) => e.way !== 'main'),
     limit: data.rules.loops.length > 0,
+    all: data.blocks.length > 0,
   };
   const key = (cls: string) => (
     <svg viewBox="0 0 24 8" className={cls}>
@@ -115,6 +116,11 @@ function Legend() {
       {used.other && (
         <li>
           {key('key')} {t.legendOther}
+        </li>
+      )}
+      {used.all && (
+        <li>
+          <span className="key-bar" /> {t.legendAll}
         </li>
       )}
       {used.limit && (
@@ -234,36 +240,48 @@ function Detail({ id, full, toggle, close, back }: { id: string; full: boolean; 
 }
 
 function People({ selected }: { selected?: string }) {
+  // One kind: one list. Several: grouped by what each one is.
+  const mixed = data.kinds.length > 1;
+  const cards = (list: Model['people']) => (
+    <div className="gates">
+      {list.map((p) => (
+        <div key={p.id} className={p.id === selected ? 'panel selected' : 'panel'}>
+          <button type="button" className="person" onClick={() => open(p.id)} data-ref={p.id}>
+            <Icon name={ROLE_ICON[parts[p.id].role!]} />
+            <b>{parts[p.id].name}</b>
+          </button>
+          {parts[p.id].purpose && <p className="muted">{parts[p.id].purpose}</p>}
+          {([[t.does, p.does], [t.decidesList, p.decides]] as const).map(
+            ([label, ids]) =>
+              ids.length > 0 && (
+                <div key={label}>
+                  <h4>{label}</h4>
+                  <ul className="tags">
+                    {ids.map((id) => (
+                      <li key={id}>
+                        <Chip id={id} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ),
+          )}
+        </div>
+      ))}
+    </div>
+  );
   return (
     <div className="page rules">
       <section>
         <h3>{t.peopleTitle}</h3>
-        <div className="gates">
-          {data.people.map((p) => (
-            <div key={p.id} className={p.id === selected ? 'panel selected' : 'panel'}>
-              <button type="button" className="person" onClick={() => open(p.id)} data-ref={p.id}>
-                <Icon name="person" />
-                <b>{parts[p.id].name}</b>
-              </button>
-              {parts[p.id].purpose && <p className="muted">{parts[p.id].purpose}</p>}
-              {([[t.does, p.does], [t.decidesList, p.decides]] as const).map(
-                ([label, ids]) =>
-                  ids.length > 0 && (
-                    <div key={label}>
-                      <h4>{label}</h4>
-                      <ul className="tags">
-                        {ids.map((id) => (
-                          <li key={id}>
-                            <Chip id={id} />
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ),
-              )}
-            </div>
-          ))}
-        </div>
+        {!mixed
+          ? cards(data.people)
+          : data.kinds.map((kind) => (
+              <div key={kind} className="kind-group">
+                <h4>{t.whoGroup[kind]}</h4>
+                {cards(data.people.filter((p) => parts[p.id].role === kind))}
+              </div>
+            ))}
       </section>
     </div>
   );

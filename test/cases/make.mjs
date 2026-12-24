@@ -201,3 +201,70 @@ dog.steps.push(s('askvet', 'Ask the vet to look at the trial notes again', undef
 dog.decisions[1].outcomes.push({ label: 'Not sure yet', to: 'askvet' });
 dog.connections.push({ from: 'askvet', to: 'well', label: 'Look again', loop: true, limit: 2 });
 writeFileSync(here + 'good-adoption.json', JSON.stringify(dog, null, 1));
+
+// Ways that start together. Roles of all three kinds.
+const box = (id, name, role, more = {}) => ({ id, name, role, ...more });
+const upload = {
+  version: 1,
+  lang: 'en',
+  title: 'A photo is uploaded',
+  roles: [{ id: 'user', name: 'Member' }, { id: 'app', name: 'Photo app', kind: 'service' }, { id: 'resize', name: 'Resize service', kind: 'service' }, { id: 'check', name: 'Content checker', kind: 'agent' }, { id: 'mod', name: 'Moderator' }],
+  starts: [{ id: 'go', name: 'A member uploads a photo' }],
+  steps: [
+    box('save', 'Save the original', 'app'),
+    box('small', 'Make small versions', 'resize', { tools: ['Image queue'] }),
+    box('scan', 'Look for forbidden content', 'check'),
+    box('tag', 'Suggest tags', 'check'),
+    box('show', 'Show it in the album', 'app', { waitsForAll: true }),
+    box('note', 'Tell the member', 'app'),
+  ],
+  decisions: [
+    { id: 'bad', name: 'Is it allowed?', decider: 'check', outcomes: [{ label: 'Yes', to: 'tag' }, { label: 'Unsure', to: 'look' }] },
+    { id: 'look', name: 'Is it really allowed?', decider: 'mod', outcomes: [{ label: 'Yes', to: 'tag' }, { label: 'No', to: 'refused' }] },
+    { id: 'ok', name: 'All sizes made?', decider: 'resize', outcomes: [{ label: 'Yes', to: 'show' }, { label: 'Try again', to: 'small', loop: true, limit: 3 }] },
+  ],
+  ends: [{ id: 'done', name: 'The photo is visible' }, { id: 'refused', name: 'The photo is refused' }],
+  connections: [{ from: 'go', to: 'save' }, { from: 'save', to: ['small', 'scan'] }, { from: 'small', to: 'ok' }, { from: 'scan', to: 'bad' }, { from: 'tag', to: 'show' }, { from: 'show', to: 'note' }, { from: 'note', to: 'done' }],
+};
+writeFileSync(here + 'good-together.json', JSON.stringify(upload, null, 1));
+
+// People only, in Vietnamese, inside stages, with an end that waits for all; then four ways that never meet.
+const contract = {
+  version: 1,
+  lang: 'vi',
+  title: 'Duyệt hợp đồng',
+  roles: [{ id: 'kd', name: 'Kinh doanh' }, { id: 'tc', name: 'Phòng tài chính' }, { id: 'ls', name: 'Luật sư' }],
+  starts: [{ id: 's', name: 'Có hợp đồng mới' }],
+  steps: [box('soan', 'Soạn hợp đồng', 'kd', { stage: 'Chuẩn bị' }), box('gui', 'Gửi đi kiểm tra', 'kd', { stage: 'Chuẩn bị' }), box('tc1', 'Kiểm tra số tiền', 'tc', { stage: 'Kiểm tra' }), box('ls1', 'Kiểm tra điều khoản', 'ls', { stage: 'Kiểm tra' }), box('ky', 'Ký hợp đồng', 'kd', { stage: 'Ký', needsPerson: true }), box('luu', 'Lưu hồ sơ', 'kd', { stage: 'Ký' })],
+  decisions: [{ id: 'd', name: 'Số tiền có ổn không?', decider: 'tc', stage: 'Kiểm tra', outcomes: [{ label: 'Ổn', to: 'ky' }, { label: 'Không', to: 'huy' }] }],
+  ends: [{ id: 'xong', name: 'Đã ký' }, { id: 'huy', name: 'Dừng hợp đồng' }],
+  connections: [{ from: 's', to: 'soan' }, { from: 'soan', to: 'gui' }, { from: 'gui', to: ['tc1', 'ls1'] }, { from: 'tc1', to: 'd' }, { from: 'ls1', to: 'ky' }, { from: 'ky', to: 'luu' }, { from: 'luu', to: 'xong' }],
+};
+contract.steps.find((x) => x.id === 'ky').waitsForAll = true;
+writeFileSync(here + 'good-together-stages.json', JSON.stringify(contract, null, 1));
+
+const four = {
+  version: 1,
+  lang: 'en',
+  title: 'A new member joins',
+  roles: [{ id: 'a', name: 'Sign-up service', kind: 'service' }, { id: 'b', name: 'Mail service', kind: 'service' }, { id: 'c', name: 'Welcome agent', kind: 'agent' }],
+  starts: [{ id: 's', name: 'Someone signs up' }],
+  steps: [box('acc', 'Create the account', 'a'), box('mail', 'Send the welcome mail', 'b'), box('log', 'Write it in the record', 'a'), box('tips', 'Pick first tips', 'c'), box('stats', 'Count the new member', 'a'), box('send', 'Send the tips', 'b')],
+  ends: [{ id: 'e1', name: 'The mail is sent' }, { id: 'e2', name: 'The record is kept' }, { id: 'e3', name: 'The tips are sent' }, { id: 'e4', name: 'The count is up to date' }],
+  connections: [{ from: 's', to: 'acc' }, { from: 'acc', to: ['mail', 'log', 'tips', 'stats'] }, { from: 'mail', to: 'e1' }, { from: 'log', to: 'e2' }, { from: 'tips', to: 'send' }, { from: 'send', to: 'e3' }, { from: 'stats', to: 'e4' }],
+};
+writeFileSync(here + 'good-together-apart.json', JSON.stringify(four, null, 1));
+
+// Three ways, one of them with ways of its own inside, then work that goes on and a way back to the start of it all.
+const nested = {
+  version: 1,
+  lang: 'en',
+  title: 'Preparing the yearly fair',
+  roles: [{ id: 'org', name: 'Organiser' }, { id: 'team', name: 'Volunteers' }],
+  starts: [{ id: 's', name: 'The date is set' }],
+  steps: [box('plan', 'Draw up the plan', 'org'), box('hall', 'Book the hall', 'org'), box('call', 'Call for stalls', 'team'), box('food', 'Order the food', 'team'), box('seat', 'Borrow the seats', 'team'), box('map', 'Draw the stall map', 'team', { waitsForAll: true }), box('ads', 'Put up posters', 'team'), box('brief', 'Brief everyone', 'org', { waitsForAll: true })],
+  decisions: [{ id: 'd', name: 'Is everything ready?', decider: 'org', outcomes: [{ label: 'Yes', to: 'open' }, { label: 'No', to: 'plan', loop: true }] }],
+  ends: [{ id: 'open', name: 'The fair opens' }],
+  connections: [{ from: 's', to: 'plan' }, { from: 'plan', to: ['hall', 'call', 'ads'] }, { from: 'hall', to: ['food', 'seat'] }, { from: 'food', to: 'map' }, { from: 'seat', to: 'map' }, { from: 'map', to: 'brief' }, { from: 'call', to: 'brief' }, { from: 'ads', to: 'brief' }, { from: 'brief', to: 'd' }],
+};
+writeFileSync(here + 'good-together-nested.json', JSON.stringify(nested, null, 1));

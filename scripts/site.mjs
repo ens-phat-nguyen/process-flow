@@ -61,6 +61,10 @@ await card.screenshot({ path: 'site/media/og.png' });
 await browser.close();
 rmSync(temp, { recursive: true, force: true });
 
+// The number beside the download, and the list of changes it links to.
+const version = /^  version: "([^"]+)"/m.exec(readFileSync('skill/SKILL.md', 'utf8'))[1];
+writeFileSync('site/index.html', readFileSync('site/index.html', 'utf8').replace(/(<span class="number">)[^<]*/g, `$1${version}`));
+copyFileSync('CHANGELOG.md', 'site/changes.txt');
 execFileSync('node', ['scripts/zip.mjs'], { stdio: 'inherit' });
 copyFileSync('THIRD-PARTY-NOTICES.md', 'site/notices.txt');
 copyFileSync('LICENSE', 'site/license.txt');

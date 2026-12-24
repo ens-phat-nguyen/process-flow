@@ -4,6 +4,7 @@
   python3 flow.py check data.json
   python3 flow.py build data.json [-o page.html]
   python3 flow.py extract page.html [-o data.json]
+  python3 flow.py --version
 """
 import json
 import os
@@ -17,12 +18,12 @@ ID = re.compile(r'[A-Za-z][A-Za-z0-9_-]*\Z')
 PLACEHOLDERS = ['chưa rõ', 'không rõ', 'chưa biết', 'không biết', 'unknown', 'not known', 'n/a', 'tbd', 'todo', '?', '...', '…']
 KEYS = {
     'top': ['version', 'lang', 'title', 'summary', 'roles', 'stages', 'starts', 'steps', 'decisions', 'ends', 'connections', 'tabs'],
-    'roles': ['id', 'name', 'about'],
+    'roles': ['id', 'name', 'about', 'kind'],
     'stages': ['name', 'about', 'lead'],
     'starts': ['id', 'name', 'description'],
-    'steps': ['id', 'name', 'role', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'needsPerson', 'mayAsk'],
-    'decisions': ['id', 'name', 'decider', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'mayAsk', 'outcomes'],
-    'ends': ['id', 'name', 'description'],
+    'steps': ['id', 'name', 'role', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'needsPerson', 'mayAsk', 'waitsForAll'],
+    'decisions': ['id', 'name', 'decider', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'mayAsk', 'outcomes', 'waitsForAll'],
+    'ends': ['id', 'name', 'description', 'waitsForAll'],
     'outcomes': ['label', 'to', 'when', 'loop', 'limit'],
     'connections': ['from', 'to', 'label', 'when', 'loop', 'limit'],
     'tabs': ['id', 'name', 'question', 'icon', 'items'],
@@ -30,12 +31,13 @@ KEYS = {
     'facts': ['label', 'text'],
 }
 ICONS = ['box', 'tool', 'book', 'bolt', 'bot', 'place', 'shield', 'money', 'warning', 'folder', 'list', 'truck']
-BUILT_IN = ['flow', 'people', 'rules', 'rules and decisions', 'quy trình', 'con người', 'quy tắc', 'quy tắc và quyết định']
+BUILT_IN = ['flow', 'people', 'roles', 'vai trò', 'rules', 'rules and decisions', 'quy trình', 'con người', 'quy tắc', 'quy tắc và quyết định']
 
 
 def nfc(s):
     return unicodedata.normalize('NFC', s)
 LISTS = ['inputs', 'outputs', 'tools', 'rules']
+ROLE_KINDS = ['person', 'service', 'agent']
 ITEMS = ['starts', 'steps', 'decisions', 'ends']
 
 
@@ -200,6 +202,8 @@ def check(data):
         roles[rid] = True
         text(r, 'name', path, True)
         text(r, 'about', path, False)
+        if 'kind' in r and r['kind'] not in ROLE_KINDS:
+            add(path + '.kind', 'must be one of: %s. Leave it out for a person or a team.' % ', '.join(ROLE_KINDS))
 
     # One role, or, where several people do it or decide together, a list of them.
     def role(obj, key, path, several=False):
@@ -236,8 +240,27 @@ def check(data):
         if 'limit' in obj and obj.get('loop') is not True:
             add(path + '.limit', 'only a way that goes back has a limit. Add "loop": true or remove "limit".')
         text(obj, 'when', path, False)
-        to = obj.get('to') if isinstance(obj.get('to'), str) else ''
-        links.append({'from': source, 'to': to, 'path': path, 'loop': obj.get('loop') is True})
+        many = obj.get('to')
+        if not isinstance(many, list):
+            links.append({'from': source, 'to': many if isinstance(many, str) else '', 'path': path, 'loop': obj.get('loop') is True})
+            return
+        # A list: these ways all start together.
+        if len(many) < 2 or len(many) > 4:
+            add(path + '.to', 'a list means these ways all start at the same time: name two to four boxes, or write one id as text.')
+        if obj.get('loop') is True:
+            add(path + '.loop', 'a way back leads to one box. Write "to" as one id.')
+        split = {'from': source, 'path': path, 'heads': []}
+        for i, to in enumerate(many):
+            if not isinstance(to, str):
+                add('%s.to[%d]' % (path, i), 'must be the id of a box, in quotes.')
+            elif many.index(to) < i:
+                add('%s.to[%d]' % (path, i), '"%s" is named twice.' % to)
+            else:
+                split['heads'].append(to)
+                links.append({'from': source, 'to': to, 'path': path, 'loop': obj.get('loop') is True, 'split': split})
+        splits.append(split)
+
+    splits = []
 
     for kind in ITEMS:
         for x, path in items_of(data, kind, ''):
@@ -253,6 +276,11 @@ def check(data):
                 items[iid] = item
                 every.append(item)
             text(x, 'description', path, False)
+            if 'waitsForAll' in KEYS[kind] and 'waitsForAll' in x:
+                if not isinstance(x['waitsForAll'], bool):
+                    add(path + '.waitsForAll', 'must be true or false.')
+                elif x['waitsForAll'] and iid in items and items[iid]['path'] == path:
+                    items[iid]['waits'] = True
             for key in ('timeLimit', 'mayAsk'):
                 if key in KEYS[kind]:
                     text(x, key, path, False)
@@ -294,6 +322,10 @@ def check(data):
         elif a['kind'] == 'decisions':
             add(path, '%s is a decision. Write its ways in its own "outcomes", not in "connections".' % a['label'])
         link(c, path, source)
+        if 'label' in c:
+            for l in links:
+                if l['path'] == path:
+                    l['labelled'] = True
 
     good = []
     for l in links:
@@ -377,6 +409,8 @@ def check(data):
     stuck = next((i for i in every if i['id'] in reached and i['id'] not in finishes), None)
     if ends and stuck and not problems:
         add(stuck['path'], 'from %s no end can be reached. Add a way out of this circle.' % stuck['label'])
+    if not problems:
+        together(add, every, items, good, splits)
 
     # Extra tabs: things of one kind, each linked to the flow, to a person or to a thing of another tab.
     things = {}
@@ -465,6 +499,71 @@ def check(data):
     return problems
 
 
+def together(add, every, items, links, splits):
+    """Ways that start together, and the boxes that wait for all of them. Only run on data that is otherwise sound."""
+    ahead = {}
+    for l in links:
+        if not l['loop']:
+            ahead.setdefault(l['from'], []).append(l['to'])
+
+    def reach(first, stop=None):
+        seen = [first]
+        known = {first}
+        for node in seen:
+            for to in ahead.get(node, []):
+                if to != stop and to not in known:
+                    known.add(to)
+                    seen.append(to)
+        return known
+
+    def name(i):
+        return items[i]['label']
+
+    for s in splits:
+        if any(l['from'] == s['from'] and l.get('split') is not s for l in links) and items[s['from']]['kind'] != 'decisions':
+            add(s['path'] + '.to', '%s starts ways together, so it can have no other way out. Put them all in one "to" list, or add a decision for the other way.' % name(s['from']))
+    waits = [i['id'] for i in every if i.get('waits')]
+    used = set()
+    for s in splits:
+        whole = [reach(h) for h in s['heads']]
+        common = [w for w in waits if all(w in got for got in whole)]
+        s['join'] = next((w for w in common if not any(o != w and w in reach(o) for o in common)), None)
+        if s['join']:
+            used.add(s['join'])
+        s['ways'] = [set() if h == s['join'] else reach(h, s['join']) for h in s['heads']]
+        if s['join'] in s['heads']:
+            add(s['path'] + '.to', '%s waits for all the ways that start together at %s, but one way leads straight to it with no step of its own. Add the step of that way, or take it out of the list.' % (name(s['join']), name(s['from'])))
+    for w in waits:
+        if w in used:
+            continue
+        part = next((s for s in splits if any(w in way for way in s['ways'])), None)
+        if not part:
+            add(items[w]['path'], '%s has "waitsForAll", but no ways that start together lead to it. Write "to" as a list where they start, or remove "waitsForAll".' % name(w))
+        else:
+            head = next(h for h, way in zip(part['heads'], part['ways']) if w not in way)
+            add(items[w]['path'], '%s waits for all, but the way that starts at %s can never reach it. Connect that way to it, or remove "waitsForAll".' % (name(w), name(head)))
+    for s in splits:
+        within = set().union(*s['ways'])
+        for box in every:
+            on = [i for i, way in enumerate(s['ways']) if box['id'] in way]
+            if not on:
+                continue
+            into = [l for l in links if l['to'] == box['id'] and not l['loop']]
+            # An end that either way may run into, by a decision or a named way, stops everything: it is no wait.
+            stops = box['kind'] == 'ends' and all(items[l['from']]['kind'] == 'decisions' or l.get('labelled') for l in into if l['from'] in within)
+            if len(on) > 1 and not stops:
+                add(box['path'], '%s is reached from two ways that start together at %s. If the work waits there for all of them, add "waitsForAll": true. Otherwise give each way its own box.' % (name(box['id']), name(s['from'])))
+            elif box['kind'] != 'ends' and any(l['from'] not in within and l.get('split') is not s for l in into):
+                add(box['path'], '%s is on one of the ways that start together at %s, and something outside those ways also leads to it. Give that other way its own box, or lead it to where the ways start.' % (name(box['id']), name(s['from'])))
+        for l in links:
+            if not l['loop']:
+                continue
+            a = next((i for i, way in enumerate(s['ways']) if l['from'] in way), -1)
+            b = next((i for i, way in enumerate(s['ways']) if l['to'] in way), -1)
+            if a >= 0 and b >= 0 and a != b and l['to'] not in s['ways'][a]:
+                add(l['path'], 'this way goes back from %s into another of the ways that run at the same time. Lead it back to %s or a box before it.' % (name(l['from']), name(s['from'])))
+
+
 def escape_html(s):
     return re.sub(r'[&<>"\']', lambda m: '&#%d;' % ord(m.group(0)), s)
 
@@ -484,7 +583,14 @@ def stop(code, message):
     sys.exit(code)
 
 
+def version():
+    """The number lives in SKILL.md, and only there."""
+    return re.search(r'^  version: "([^"]+)"', read(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'SKILL.md')), re.M).group(1)
+
+
 def main(args):
+    if args[:1] == ['--version']:
+        stop(0, version())
     command, source_path, flag, output = (args + [None] * 4)[:4]
     if command not in ('check', 'build', 'extract') or not source_path or (flag is not None and (flag != '-o' or not output)):
         stop(2, 'Usage: check <data.json> | build <data.json> [-o <page.html>] | extract <page.html> [-o <data.json>]')

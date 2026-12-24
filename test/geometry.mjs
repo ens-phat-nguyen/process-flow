@@ -43,7 +43,7 @@ export async function faults(page, data) {
       if (stage && !frames.some((f) => f.title === stage && within(b.r, f.r))) out.add(`${b.title} is outside a frame of its stage`);
       for (const f of frames) {
         // An end has no stage: it may stand wholly inside a frame, never across its edge.
-        const end = !(id in stageOf) && !!ends.includes(id);
+        const end = (!(id in stageOf) && !!ends.includes(id)) || b.box.classList.contains('bar');
         if (f.title !== stage && hit(f.r, b.r) && !(end && within(b.r, f.r))) out.add(`${b.title} is in or across the frame ${f.title}`);
         if (hit(f.name, b.r)) out.add(`${b.title} covers the name of ${f.title}`);
       }

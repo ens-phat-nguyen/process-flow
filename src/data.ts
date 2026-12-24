@@ -1,6 +1,7 @@
 // The data of one process, as the AI writes it. The tool in the skill checks it. The page only reads it,
 // and drops what it cannot show, so that no internal code ever reaches the screen.
-export type Role = { id: string; name: string; about: string };
+export type RoleKind = 'person' | 'service' | 'agent';
+export type Role = { id: string; name: string; about: string; kind: RoleKind };
 export type Kind = 'start' | 'step' | 'decision' | 'end';
 export type Item = {
   id: string;
@@ -19,8 +20,12 @@ export type Item = {
   needsPerson: boolean;
   /** Who may be asked, and when. */
   mayAsk: string;
+  /** The work waits here until every way that started together has arrived. */
+  waitsForAll: boolean;
 };
-export type Link = { from: string; to: string; label: string; when: string; loop: boolean; limit?: number };
+export type Link = { from: string; to: string; label: string; when: string; loop: boolean; limit?: number;
+  /** Links with the same `split` all start together. Without it, one way or another is taken. */
+  split?: string };
 export type Stage = { name: string; about: string; lead?: string };
 /** A thing of one kind on an extra tab: an agent, a station, a supplier. */
 export type Entry = { id: string; name: string; description: string; facts: { label: string; text: string }[]; links: string[] };
@@ -35,13 +40,16 @@ const texts = (v: unknown): string[] => (Array.isArray(v) ? v.map(str) : [str(v)
 
 export function normalise(input: unknown): Doc | undefined {
   if (!isObj(input)) return undefined;
-  const roles = list(input.roles).map((r) => ({ id: str(r.id), name: str(r.name), about: str(r.about) })).filter((r) => r.id && r.name);
+  const roles = list(input.roles).map((r) => ({ id: str(r.id), name: str(r.name), about: str(r.about), kind: (r.kind === 'service' || r.kind === 'agent' ? r.kind : 'person') as RoleKind })).filter((r) => r.id && r.name);
   const role = (v: unknown) => (roles.some((r) => r.id === str(v)) ? str(v) : undefined);
   const items: Item[] = [];
   const links: Link[] = [];
+  let splits = 0;
   const link = (from: string, c: Raw) => {
     const limit = Math.floor(Number(c.limit));
-    links.push({ from, to: str(c.to), label: str(c.label), when: str(c.when), loop: c.loop === true, ...(limit > 0 ? { limit } : {}) });
+    const to = Array.isArray(c.to) ? [...new Set(c.to.map(str).filter(Boolean))] : [str(c.to)];
+    const split = to.length > 1 ? { split: `s${++splits}` } : {};
+    for (const x of to) links.push({ from, to: x, label: str(c.label), when: str(c.when), loop: c.loop === true, ...(limit > 0 ? { limit } : {}), ...split });
   };
   for (const [key, kind] of [['starts', 'start'], ['steps', 'step'], ['decisions', 'decision'], ['ends', 'end']] as const) {
     for (const x of list(input[key])) {
@@ -62,6 +70,7 @@ export function normalise(input: unknown): Doc | undefined {
         timeLimit: str(x.timeLimit),
         needsPerson: x.needsPerson === true,
         mayAsk: str(x.mayAsk),
+        waitsForAll: kind !== 'start' && x.waitsForAll === true,
       });
       if (kind === 'decision') for (const o of list(x.outcomes)) link(id, o);
     }

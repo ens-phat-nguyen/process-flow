@@ -1,5 +1,6 @@
 // Turns a process into what the viewer shows: boxes and lines of the flow, and parts with their connections.
-import type { Doc, Item, Link } from './data.ts';
+import type { Doc, Item, Link, RoleKind } from './data.ts';
+import { blocks, type Block } from './parallel.ts';
 import { t } from './text.ts';
 
 export type Person = 'waits' | 'approve' | 'ask';
@@ -10,10 +11,17 @@ export type Setting = { label: string; text?: string[]; chips?: string[]; links?
 export type TabView = { id: string; name: string; question: string; icon: string; entries: string[] };
 export type Part = { id: string; kind: PartKind; name: string; kindText: string; purpose: string; status?: string; in: Group[]; out: Group[]; settings: Setting[];
   /** For a thing on an extra tab: its tab, and the steps, decisions and stages it is linked to. */
-  tab?: string; icon?: string; uses?: string[] };
-export type Node = { id: string; ref: string; kind: 'stage' | 'step'; stage?: string; end?: boolean; frame?: boolean; title: string; icon: 'queue' | 'work' | 'check' | 'end'; subtitle: string; fact: string; role: number; person?: Person; asks: boolean };
-export type Edge = { id: string; ref: string; source: string; target: string; label: string; when: string; way: 'main' | 'back' | 'skip' };
-export type Model = { tabs: TabView[]; nodes: Node[]; edges: Edge[]; parts: Record<string, Part>; people: { id: string; does: string[]; decides: string[] }[]; rules: { deciders: { who: string; ids: string[] }[]; checks: string[]; limits: string[]; loops: { id: string; text: string }[] } };
+  tab?: string; icon?: string; uses?: string[];
+  /** For a role: what it is. */
+  role?: RoleKind };
+export type Node = { id: string; ref: string; kind: 'stage' | 'step'; stage?: string; end?: boolean; frame?: boolean; title: string; icon: 'queue' | 'work' | 'check' | 'end'; subtitle: string; fact: string; role: number; person?: Person; asks: boolean;
+  /** A bar that says several ways start together, or that all of them are waited for. */
+  bar?: 'split' | 'join' | 'and';
+  room?: string };
+export type Edge = { id: string; ref: string; source: string; target: string; label: string; when: string; way: 'main' | 'back' | 'skip';
+  /** One of several ways that start together. */
+  split?: string };
+export type Model = { blocks: Block[]; kinds: RoleKind[]; tabs: TabView[]; nodes: Node[]; edges: Edge[]; parts: Record<string, Part>; people: { id: string; does: string[]; decides: string[] }[]; rules: { deciders: { who: string; ids: string[] }[]; checks: string[]; limits: string[]; loops: { id: string; text: string }[] } };
 
 /**
  * The normal path. From the start, at each fork: the first way written, unless it is much shorter than the
@@ -41,23 +49,40 @@ export function mainPath(doc: Doc): { links: Set<Link>; order: string[] } {
     return most < 0 ? undefined : list.find((x) => length(x) >= Math.min(most / 2, most - 1));
   };
   const links = new Set<Link>();
-  let at = usual(starts, far);
-  while (at !== undefined && !ends.has(at)) {
-    const next = usual(out(at), (l) => far(l.to));
-    if (!next || links.has(next)) break;
-    links.add(next);
-    at = next.to;
-  }
+  const together = blocks(doc.items, doc.links);
+  const follow = (at: string | undefined, stop?: string) => {
+    while (at !== undefined && at !== stop && !ends.has(at)) {
+      // Ways that start together count as one way out, as long as the longest of them.
+      const ways = new Map<string | Link, Link[]>();
+      for (const l of out(at)) (ways.get(l.split ?? l) ?? ways.set(l.split ?? l, []).get(l.split ?? l)!).push(l);
+      const next = usual([...ways.values()], (w) => Math.max(...w.map((l) => far(l.to))));
+      if (!next || links.has(next[0])) return;
+      for (const l of next) links.add(l);
+      const block = next[0].split ? together.find((b) => b.key === next[0].split) : undefined;
+      if (!block) {
+        at = next[0].to;
+        continue;
+      }
+      // All of them happen, so each of them is part of the normal path.
+      for (const l of next) follow(l.to, block.join ?? stop);
+      at = block.join;
+    }
+  };
+  follow(usual(starts, far));
   // Every box in reading order: from the starts, the normal path first, then the other ways as written.
   const order: string[] = [];
   const done = new Set<string>();
+  const joins = new Set(together.map((b) => b.join));
   const walk = (id: string) => {
     if (done.has(id)) return;
+    // What waits for all comes after all of them.
+    if (joins.has(id) && doc.links.some((l) => l.to === id && !l.loop && !done.has(l.from))) return;
     done.add(id);
     order.push(id);
     for (const l of out(id).sort((a, b) => Number(links.has(b)) - Number(links.has(a)))) walk(l.to);
   };
   for (const id of [...starts, ...doc.items.map((i) => i.id)]) walk(id);
+  for (const i of doc.items) if (!done.has(i.id)) order.push(i.id);
   return { links, order };
 }
 
@@ -70,6 +95,11 @@ export function model(doc: Doc): Model {
   const names = (by: string[]) => t.and(doc.roles.filter((r) => by.includes(r.id)).map((r) => r.name));
   const byId = new Map(doc.items.map((i) => [i.id, i]));
   const { links: main, order } = mainPath(doc);
+  const together = blocks(doc.items, doc.links);
+  const kindOf = (id: string) => doc.roles.find((r) => r.id === id)!.kind;
+  const kinds = (['person', 'service', 'agent'] as const).filter((k) => doc.roles.some((r) => r.kind === k));
+  // Only a person or a team is waited for, or decides with the mark. No role named: as the data says.
+  const human = (i: Item) => (i.kind === 'decision' ? i.by.some((r) => kindOf(r) === 'person') : i.needsPerson && (!i.by.length || i.by.some((r) => kindOf(r) === 'person')));
 
   // Parts are numbered: a number in the address says nothing about the data.
   const parts: Record<string, Part> = {};
@@ -99,27 +129,31 @@ export function model(doc: Doc): Model {
       name: i.name,
       kindText: i.kind === 'step' && stage ? t.stepOf(mates.indexOf(i) + 1, mates.length, stage) : i.kind === 'decision' && i.stage ? t.decisionIn(i.stage) : t.kind[i.kind],
       purpose: i.description,
-      status: i.kind === 'decision' ? (i.by.length ? t.badgeDecide : undefined) : i.needsPerson ? t.badgeAct : undefined,
+      status: !human(i) ? undefined : i.kind === 'decision' ? t.badgeDecide : t.badgeAct,
       settings: [
         ...settings(t.needs, i.inputs),
         ...settings(t.gives, i.outputs),
         ...(i.tools.length ? [{ label: t.tools, chips: i.tools }] : []),
         ...settings(t.rules, i.rules),
         ...settings(t.timeLimit, i.timeLimit ? [i.timeLimit] : []),
-        ...settings(t.waits, i.needsPerson && i.kind !== 'decision' ? [t.waitsText] : []),
+        ...settings(t.waits, human(i) && i.kind !== 'decision' ? [t.waitsText] : []),
+        ...settings(t.waitsForAll, together.some((b) => b.join === i.id) ? [t.waitsForAllText] : []),
         ...settings(t.ask, i.mayAsk ? [i.mayAsk] : []),
         ...settings(
           t.then,
-          doc.links.filter((l) => l.from === i.id).map((l) => {
+          doc.links.filter((l) => l.from === i.id).flatMap((l, _, all) => {
+            const same = l.split ? all.filter((o) => o.split === l.split) : [l];
+            if (same[0] !== l) return [];
             const note = [l.loop && l.limit ? t.atMost(l.limit) : '', l.when].filter(Boolean).join('. ');
-            return `${l.label ? `${l.label}: ` : ''}${byId.get(l.to)!.name}${note ? ` (${note})` : ''}`;
+            const where = t.and(same.map((o) => byId.get(o.to)!.name));
+            return [`${l.label ? `${l.label}: ` : ''}${l.split ? `${t.atOnce}: ` : ''}${where}${note ? ` (${note})` : ''}`];
           }),
         ),
       ],
     });
   }
   for (const name of stageNames) add(`stage ${name}`, { kind: 'stage', name, kindText: t.kind.stage, purpose: doc.stages.find((s) => s.name === name)?.about ?? '' });
-  for (const r of doc.roles) add(`role ${r.id}`, { kind: 'role', name: r.name, kindText: t.kind.role, purpose: r.about });
+  for (const r of doc.roles) add(`role ${r.id}`, { kind: 'role', name: r.name, kindText: r.kind === 'person' ? t.kind.role : t.roleKind[r.kind], purpose: r.about, role: r.kind });
 
   // ---------- connections ----------
   for (const i of doc.items) {
@@ -139,8 +173,9 @@ export function model(doc: Doc): Model {
     const from = parts[partOf.get(l.from)!];
     const to = parts[partOf.get(l.to)!];
     // The outcomes of a decision are the headings of its right side.
-    put(from.out, from.kind === 'decision' && l.label ? l.label : t.next, to.id);
-    put(to.in, t.previous, from.id);
+    const outcome = from.kind === 'decision' && l.label ? l.label : '';
+    put(from.out, l.split ? (outcome ? `${outcome} (${t.atOnce})` : t.atOnce) : outcome || t.next, to.id);
+    put(to.in, together.some((b) => b.join === l.to) ? t.waitsFor : t.previous, from.id);
   }
   // A stage leads where its steps lead outside it.
   for (const name of stageNames) {
@@ -200,6 +235,11 @@ export function model(doc: Doc): Model {
 
   // ---------- the flow ----------
   const nodes: Node[] = [];
+  // An end on one of several ways: it stops everything, or only its own way.
+  const endText = (id: string) => {
+    const on = together.find((b) => b.join !== id && b.ways.some((w) => w.includes(id)));
+    return !on ? t.endsHere : on.join ? t.endsAll : t.endsWay;
+  };
   const card = (i: Item, inside?: string): Node => ({
     id: i.id,
     ref: partOf.get(i.id)!,
@@ -208,10 +248,10 @@ export function model(doc: Doc): Model {
     end: i.kind === 'end',
     title: i.name,
     icon: i.kind === 'start' ? 'queue' : i.kind === 'end' ? 'end' : i.kind === 'decision' ? 'check' : 'work',
-    subtitle: i.kind === 'start' ? t.startsHere : i.kind === 'end' ? t.endsHere : !i.by.length ? '' : i.kind === 'decision' ? t.decides(names(i.by), i.by.length) : inside ? names(i.by) : t.doneBy(names(i.by)),
+    subtitle: i.kind === 'start' ? t.startsHere : i.kind === 'end' ? endText(i.id) : !i.by.length ? '' : i.kind === 'decision' ? t.decides(names(i.by), i.by.length) : inside ? names(i.by) : t.doneBy(names(i.by)),
     fact: '',
     role: roleAt(i.by[0]),
-    person: i.kind === 'decision' ? (i.by.length ? 'approve' : undefined) : i.needsPerson ? 'waits' : undefined,
+    person: !human(i) ? undefined : i.kind === 'decision' ? 'approve' : 'waits',
     asks: !!i.mayAsk,
   });
   // A stage is a frame around its boxes. The lines run from box to box.
@@ -231,7 +271,8 @@ export function model(doc: Doc): Model {
       frame: true,
       title: name,
       icon: 'work',
-      subtitle: lead ? t.ledBy(roleName(lead)) : who.length === 1 && who[0] ? t.doneBy(roleName(who[0])) : who.filter(Boolean).length > 1 ? t.people(who.filter(Boolean).length) : '',
+      subtitle: lead ? t.ledBy(roleName(lead)) : who.length === 1 && who[0] ? t.doneBy(roleName(who[0])) : who.filter(Boolean).length > 1 ? t.takePart(who.filter(Boolean).length) : '',
+      room: !lead && who.filter(Boolean).length > 1 ? t.takePartRoom(who.filter(Boolean).length) : undefined,
       // A decision taken in a stage is not one of its steps; a stage of decisions only counts those.
       fact: steps.some((s) => s.kind === 'step') ? t.steps(steps.filter((s) => s.kind === 'step').length) : t.choices(steps.length),
       role: roleAt(lead ?? (who[0] || undefined)),
@@ -250,7 +291,7 @@ export function model(doc: Doc): Model {
       if (way === 'main') same.way = 'main';
       continue;
     }
-    edges.push({ id: `e${edges.length}`, ref: partOf.get(l.from)!, source: l.from, target: l.to, label, when: l.when, way });
+    edges.push({ id: `e${edges.length}`, ref: partOf.get(l.from)!, source: l.from, target: l.to, label, when: l.when, way, split: l.split });
   }
 
   const ids = (keys: string[]) => keys.map((k) => partOf.get(k)!);
@@ -263,13 +304,15 @@ export function model(doc: Doc): Model {
   const sorted = order.map((id) => byId.get(id)!);
   const decisions = sorted.filter((i) => i.kind === 'decision');
   return {
+    blocks: together,
+    kinds: [...kinds],
     tabs,
     nodes,
     edges,
     parts,
     people,
     rules: {
-      deciders: unique(decisions.map((d) => names(d.by))).map((who) => ({ who: who || t.nobody, ids: ids(decisions.filter((d) => names(d.by) === who).map((d) => d.id)) })),
+      deciders: unique(decisions.map((d) => names(d.by))).map((who) => ({ who: who || (kinds.some((k) => k !== 'person') ? t.nobodyMixed : t.nobody), ids: ids(decisions.filter((d) => names(d.by) === who).map((d) => d.id)) })),
       checks: ids(sorted.filter((i) => i.rules.length).map((i) => i.id)),
       limits: ids(sorted.filter((i) => i.timeLimit).map((i) => i.id)),
       loops: doc.links.filter((l) => l.loop && l.limit).map((l) => ({ id: partOf.get(l.from)!, text: `${l.label ? `${l.label}: ` : ''}${byId.get(l.to)!.name} — ${t.atMost(l.limit!)}` })),

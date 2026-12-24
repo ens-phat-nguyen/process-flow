@@ -82,9 +82,11 @@ const ICONS: Record<string, ReactNode> = {
   folder: <path d="M3 6h6l2 2.500h10V19H3z" />,
   list: <path d="M9 6h11M9 12h11M9 18h11M4 6h.100M4 12h.100M4 18h.100" />,
   truck: <path d="M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z" />,
+  service: <path d="M4 4h16v7H4zM4 13h16v7H4zM7.500 7.500v.100M7.500 16.500v.100M11 7.500h6M11 16.500h6" />,
   search: <path d="M10.500 18a7.500 7.500 0 100-15 7.500 7.500 0 000 15zM16 16l5 5" />,
 };
 const OF_KIND: Record<PartKind, string> = { start: 'queue', step: 'work', decision: 'check', end: 'end', stage: 'work', role: 'person', entry: 'list' };
+export const ROLE_ICON = { person: 'person', service: 'service', agent: 'bot' } as const;
 export const tabIcon = (name?: string) => (name && ICONS[name] ? name : 'list');
 
 export const Icon = ({ name, color, label }: { name: string; color?: string; label?: string }) => (
@@ -107,7 +109,7 @@ export function Chip({ id }: { id: string }) {
         open(id);
       }}
     >
-      <Icon name={p.kind === 'entry' ? tabIcon(p.icon) : OF_KIND[p.kind]} />
+      <Icon name={p.kind === 'entry' ? tabIcon(p.icon) : p.role ? ROLE_ICON[p.role] : OF_KIND[p.kind]} />
       <span>{p.name}</span>
     </a>
   );

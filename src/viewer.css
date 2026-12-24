@@ -191,6 +191,15 @@ dd .tags li { padding: 0 8px; background: var(--ground); border-radius: 4px; }
 .key { width: 24px; height: 8px; flex: none; stroke: var(--line); stroke-width: 1.2; }
 .key.main { stroke: var(--main); stroke-width: 2.8; }
 .key.dashed { stroke-dasharray: 5 4; }
+.key-bar { width: 24px; height: 8px; flex: none; border-radius: 2px; background: var(--main); }
+/* Several ways start together, or all are waited for: a solid bar, unlike any box. */
+.box.bar { background: var(--main); border-color: var(--main); color: #fff; border-radius: 4px; }
+.box.bar .head { align-items: center; justify-content: center; text-align: center; color: #fff; padding: 0 10px; }
+.box.bar .title { font-size: 13px; line-height: 17px; }
+.box.bar.and { background: var(--ground); border-color: transparent; color: var(--main); cursor: default; }
+.box.bar.and .head { color: var(--main); }
+.kind-group + .kind-group { margin-top: 20px; }
+.kind-group > h4 { margin-top: 0; }
 
 @media (max-width: 1100px) {
   .top { gap: 12px; padding: 0 12px; }

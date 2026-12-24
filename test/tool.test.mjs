@@ -37,6 +37,21 @@ const bad = {
   'tabs-same': [(d) => (d.tabs = [tab('t', [thing('may', ['kho']), thing('kho', ['tin'])])]), /are on the same tab/],
   'tabs-types': [(d) => (d.tabs = [{ ...tab('t', [{ id: 'may', name: 'may', links: 'tin', facts: { Giá: '1' } }]), icon: 'robot', name: 'Con người', color: 'red' }, { id: 'u', name: 'x'.repeat(31), items: [{ id: 'tin', name: 'y', facts: [{ label: 'a', text: 2 }], links: [3] }] }]), /"color" is not a field here[\s\S]*already has the tab[\s\S]*icon: must be one of[\s\S]*facts: must be a list like[\s\S]*links: must be a list of ids[\s\S]*"question" is missing[\s\S]*30 characters[\s\S]*text: must be a text[\s\S]*links\[0\]: must be a text/],
 };
+// Ways that start together, on the upload case and the contract case.
+const together = (file) => JSON.parse(readFileSync(`test/cases/${file}.json`, 'utf8'));
+const badTogether = {
+  'wait-unreached': [(d) => (d.connections.find((c) => c.from === 'ls1').to = 'huy'), /"Ký hợp đồng" waits for all, but the way that starts at "Kiểm tra điều khoản" can never reach it|one way/],
+  'wait-nothing': [(d) => (d.steps.find((s) => s.id === 'gui').waitsForAll = true), /"Gửi đi kiểm tra" has "waitsForAll", but no ways that start together lead to it/],
+  'shared-box': [(d) => delete d.steps.find((s) => s.id === 'ky').waitsForAll, /"Ký hợp đồng" is reached from two ways that start together at "Gửi đi kiểm tra"/],
+  'one-in-list': [(d) => (d.connections.find((c) => c.from === 'gui').to = ['tc1']), /a list means these ways all start at the same time/],
+  'twice-in-list': [(d) => (d.connections.find((c) => c.from === 'gui').to = ['tc1', 'tc1']), /"tc1" is named twice/],
+  'other-way-out': [(d) => d.connections.push({ from: 'gui', to: 'huy' }), /starts ways together, so it can have no other way out/],
+  'empty-way': [(d) => (d.connections.find((c) => c.from === 'gui').to = ['tc1', 'ky']), /one way leads straight to it with no step of its own|cannot be reached/],
+  'into-the-middle': [(d) => d.decisions.push({ id: 'x', name: 'Cần gửi không?', outcomes: [{ label: 'Có', to: 'gui' }, { label: 'Không', to: 'ls1' }] }) && (d.connections.find((c) => c.from === 'soan').to = 'x'), /something outside those ways also leads to it/],
+  'bad-kind': [(d) => (d.roles[0].kind = 'robot'), /roles\[0\]\.kind: must be one of: person, service, agent/],
+  'bad-wait-type': [(d) => (d.steps[0].waitsForAll = 'yes'), /waitsForAll: must be true or false/],
+};
+
 const badText = {
   'syntax-comma': ['{\n  "lang": "vi",\n  "title": "a",\n}', /line 4, column 1: expected a key in double quotes/],
   'syntax-quote': ['{"title": "nói "xin chào""}', /line 1, column 17: expected , or }/],
@@ -94,12 +109,30 @@ test('bad data: the same words from both, with the place and the fix', () => {
     assert.equal(r.code, 1, `${name}: ${r.text}`);
     assert.match(r.text, expected, name);
   }
+  for (const [name, [breakIt, expected]] of Object.entries(badTogether)) {
+    const d = together('good-together-stages');
+    breakIt(d);
+    writeFileSync(`${out}/${name}.json`, JSON.stringify(d, null, 1));
+    const r = both(['check', `${out}/${name}.json`]);
+    assert.equal(r.code, 1, `${name}: ${r.text}`);
+    assert.match(r.text, expected, name);
+  }
   for (const [name, [text, expected]] of Object.entries(badText)) {
     writeFileSync(`${out}/${name}.json`, text);
     const r = both(['check', `${out}/${name}.json`]);
     assert.equal(r.code, 1, name);
     assert.match(r.text, expected, name);
   }
+});
+
+test('the version number is one, everywhere it is written', () => {
+  const read = (f) => readFileSync(f, 'utf8');
+  const version = /^  version: "([^"]+)"/m.exec(read('skill/SKILL.md'))[1];
+  assert.equal(both(['--version']).text, `${version}\n`);
+  assert.ok(read('skill/assets/page.html').includes(`<meta name="generator" content="process-flow ${version}">`), 'run: npm run build');
+  assert.deepEqual([...read('site/index.html').matchAll(/<span class="number">([^<]*)/g)].map((m) => m[1]), [version, version], 'run: npm run site');
+  assert.equal(/^## (\S+)/m.exec(read('CHANGELOG.md'))[1], version);
+  assert.equal(read('site/changes.txt'), read('CHANGELOG.md'), 'run: npm run site');
 });
 
 test('wrong use', () => {

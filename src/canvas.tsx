@@ -26,6 +26,16 @@ const BoxView = memo(({ data: { node, selected, faded } }: NodeProps<BoxNode>) =
     </span>
   );
   const small = node.kind === 'step';
+  if (node.bar)
+    return (
+      <div className={['box', 'bar', node.bar === 'and' && 'and', selected && 'selected', faded && 'faded'].filter(Boolean).join(' ')}>
+        <Handle type="target" position={Position.Top} />
+        <button type="button" className="head" data-id={node.id} aria-pressed={selected}>
+          <span className="title rows">{rows(node.titleRows)}</span>
+        </button>
+        <Handle type="source" position={Position.Bottom} />
+      </div>
+    );
   return (
     <div className={['box', node.kind, node.big && 'big', strong && 'human', selected && 'selected', faded && 'faded'].filter(Boolean).join(' ')}>
       <Handle type="target" position={Position.Top} />

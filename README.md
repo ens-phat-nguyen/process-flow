@@ -22,6 +22,7 @@ Outside the Claude app, the computer needs Node or Python 3. No packages.
 ## Use
 
 - "Draw our team's leave request process. Ask me whatever is missing."
+- "Draw what happens when a user logs in. Use the code in this folder."
 - "Here is our procedure document. Turn it into a diagram, use only what it says, and ask me about anything unclear."
 - "In this process page, finance pays within 3 days, not 2. Please change it."
 

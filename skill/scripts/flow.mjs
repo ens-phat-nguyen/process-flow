@@ -3,6 +3,7 @@
 //   node flow.mjs check data.json
 //   node flow.mjs build data.json [-o page.html]
 //   node flow.mjs extract page.html [-o data.json]
+//   node flow.mjs --version
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,12 +14,12 @@ const ID = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const PLACEHOLDERS = ['chưa rõ', 'không rõ', 'chưa biết', 'không biết', 'unknown', 'not known', 'n/a', 'tbd', 'todo', '?', '...', '…'];
 const KEYS = {
   top: ['version', 'lang', 'title', 'summary', 'roles', 'stages', 'starts', 'steps', 'decisions', 'ends', 'connections', 'tabs'],
-  roles: ['id', 'name', 'about'],
+  roles: ['id', 'name', 'about', 'kind'],
   stages: ['name', 'about', 'lead'],
   starts: ['id', 'name', 'description'],
-  steps: ['id', 'name', 'role', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'needsPerson', 'mayAsk'],
-  decisions: ['id', 'name', 'decider', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'mayAsk', 'outcomes'],
-  ends: ['id', 'name', 'description'],
+  steps: ['id', 'name', 'role', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'needsPerson', 'mayAsk', 'waitsForAll'],
+  decisions: ['id', 'name', 'decider', 'stage', 'description', 'inputs', 'outputs', 'tools', 'rules', 'timeLimit', 'mayAsk', 'outcomes', 'waitsForAll'],
+  ends: ['id', 'name', 'description', 'waitsForAll'],
   outcomes: ['label', 'to', 'when', 'loop', 'limit'],
   connections: ['from', 'to', 'label', 'when', 'loop', 'limit'],
   tabs: ['id', 'name', 'question', 'icon', 'items'],
@@ -26,7 +27,8 @@ const KEYS = {
   facts: ['label', 'text'],
 };
 const ICONS = ['box', 'tool', 'book', 'bolt', 'bot', 'place', 'shield', 'money', 'warning', 'folder', 'list', 'truck'];
-const BUILT_IN = ['flow', 'people', 'rules', 'rules and decisions', 'quy trình', 'con người', 'quy tắc', 'quy tắc và quyết định'];
+const BUILT_IN = ['flow', 'people', 'roles', 'vai trò', 'rules', 'rules and decisions', 'quy trình', 'con người', 'quy tắc', 'quy tắc và quyết định'];
+const ROLE_KINDS = ['person', 'service', 'agent'];
 const LISTS = ['inputs', 'outputs', 'tools', 'rules'];
 const ITEMS = ['starts', 'steps', 'decisions', 'ends'];
 
@@ -148,6 +150,7 @@ export function check(data) {
     roles.add(id);
     text(r, 'name', path, true);
     text(r, 'about', path, false);
+    if (r.kind !== undefined && !ROLE_KINDS.includes(r.kind)) add(`${path}.kind`, `must be one of: ${ROLE_KINDS.join(', ')}. Leave it out for a person or a team.`);
   }
   // One role, or, where several people do it or decide together, a list of them.
   const role = (obj, key, path, several) => {
@@ -174,8 +177,23 @@ export function check(data) {
     if (l.limit !== undefined && !(Number.isInteger(l.limit) && l.limit > 0)) add(`${path}.limit`, 'must be a whole number above 0.');
     if (l.limit !== undefined && l.loop !== true) add(`${path}.limit`, 'only a way that goes back has a limit. Add "loop": true or remove "limit".');
     text(l, 'when', path, false);
-    links.push({ from, to: typeof l.to === 'string' ? l.to : '', path, loop: l.loop === true });
+    if (!Array.isArray(l.to)) return void links.push({ from, to: typeof l.to === 'string' ? l.to : '', path, loop: l.loop === true });
+    // A list: these ways all start together.
+    if (l.to.length < 2 || l.to.length > 4) add(`${path}.to`, 'a list means these ways all start at the same time: name two to four boxes, or write one id as text.');
+    if (l.loop === true) add(`${path}.loop`, 'a way back leads to one box. Write "to" as one id.');
+    const split = { from, path, heads: [] };
+    l.to.forEach((to, i) => {
+      if (typeof to !== 'string') add(`${path}.to[${i}]`, 'must be the id of a box, in quotes.');
+      else if (l.to.indexOf(to) < i) add(`${path}.to[${i}]`, `"${to}" is named twice.`);
+      else {
+        split.heads.push(to);
+        links.push({ from, to, path, loop: l.loop === true, split, decided: items.get(from)?.kind === 'decisions' });
+        return;
+      }
+    });
+    splits.push(split);
   };
+  const splits = [];
   for (const kind of ITEMS) {
     for (const [x, path] of list(data, kind, '')) {
       keys(x, kind, path);
@@ -189,6 +207,10 @@ export function check(data) {
         all.push(item);
       }
       text(x, 'description', path, false);
+      if (KEYS[kind].includes('waitsForAll') && x.waitsForAll !== undefined) {
+        if (typeof x.waitsForAll !== 'boolean') add(`${path}.waitsForAll`, 'must be true or false.');
+        else if (x.waitsForAll && items.get(id)?.path === path) items.get(id).waits = true;
+      }
       for (const key of ['timeLimit', 'mayAsk']) if (KEYS[kind].includes(key)) text(x, key, path, false);
       if (KEYS[kind].includes('stage')) {
         const stage = text(x, 'stage', path, false);
@@ -224,6 +246,7 @@ export function check(data) {
     else if (a.kind === 'ends') add(`${path}.from`, `${a.label} is an end. Nothing leads out of an end.`);
     else if (a.kind === 'decisions') add(path, `${a.label} is a decision. Write its ways in its own "outcomes", not in "connections".`);
     link(c, path, from);
+    if (c.label !== undefined && links.length) links.filter((l) => l.path === path).forEach((l) => (l.labelled = true));
   }
   const good = [];
   for (const l of links) {
@@ -279,6 +302,7 @@ export function check(data) {
   const finishes = walk(ends, (id) => good.filter((l) => l.to === id).map((l) => l.from));
   const stuck = all.find((i) => reached.has(i.id) && !finishes.has(i.id));
   if (ends.length && stuck && !problems.length) add(stuck.path, `from ${stuck.label} no end can be reached. Add a way out of this circle.`);
+  if (!problems.length) together(add, all, items, good, splits);
 
   // Extra tabs: things of one kind, each linked to the flow, to a person or to a thing of another tab.
   const things = new Map();
@@ -350,6 +374,55 @@ export function check(data) {
   return problems;
 }
 
+/** Ways that start together, and the boxes that wait for all of them. Only run on data that is otherwise sound. */
+function together(add, all, items, links, splits) {
+  const reach = (from, stop) => {
+    const seen = new Set([from]);
+    for (const id of seen) for (const l of links) if (l.from === id && !l.loop && l.to !== stop) seen.add(l.to);
+    return seen;
+  };
+  const name = (id) => items.get(id).label;
+  for (const s of splits)
+    if (links.some((l) => l.from === s.from && l.split !== s) && items.get(s.from).kind !== 'decisions')
+      add(`${s.path}.to`, `${name(s.from)} starts ways together, so it can have no other way out. Put them all in one "to" list, or add a decision for the other way.`);
+  const waits = all.filter((i) => i.waits).map((i) => i.id);
+  const used = new Set();
+  for (const s of splits) {
+    const whole = s.heads.map((h) => reach(h));
+    const common = waits.filter((w) => whole.every((set) => set.has(w)));
+    s.join = common.find((w) => !common.some((o) => o !== w && reach(o).has(w)));
+    if (s.join) used.add(s.join);
+    s.ways = s.heads.map((h) => (h === s.join ? new Set() : reach(h, s.join)));
+    if (s.heads.includes(s.join)) add(`${s.path}.to`, `${name(s.join)} waits for all the ways that start together at ${name(s.from)}, but one way leads straight to it with no step of its own. Add the step of that way, or take it out of the list.`);
+  }
+  for (const w of waits) {
+    if (used.has(w)) continue;
+    const part = splits.find((s) => s.ways.some((way) => way.has(w)));
+    if (!part) add(items.get(w).path, `${name(w)} has "waitsForAll", but no ways that start together lead to it. Write "to" as a list where they start, or remove "waitsForAll".`);
+    else add(items.get(w).path, `${name(w)} waits for all, but the way that starts at ${name(part.heads[part.ways.findIndex((way) => !way.has(w))])} can never reach it. Connect that way to it, or remove "waitsForAll".`);
+  }
+  for (const s of splits) {
+    const within = new Set(s.ways.flatMap((way) => [...way]));
+    for (const box of all) {
+      const on = s.ways.flatMap((way, i) => (way.has(box.id) ? [i] : []));
+      if (!on.length) continue;
+      const into = links.filter((l) => l.to === box.id && !l.loop);
+      // An end that either way may run into, by a decision or a named way, stops everything: it is no wait.
+      const stops = box.kind === 'ends' && into.filter((l) => within.has(l.from)).every((l) => items.get(l.from).kind === 'decisions' || l.labelled);
+      if (on.length > 1 && !stops)
+        add(box.path, `${name(box.id)} is reached from two ways that start together at ${name(s.from)}. If the work waits there for all of them, add "waitsForAll": true. Otherwise give each way its own box.`);
+      else if (box.kind !== 'ends' && into.some((l) => !within.has(l.from) && l.split !== s))
+        add(box.path, `${name(box.id)} is on one of the ways that start together at ${name(s.from)}, and something outside those ways also leads to it. Give that other way its own box, or lead it to where the ways start.`);
+    }
+    for (const l of links) {
+      if (!l.loop) continue;
+      const a = s.ways.findIndex((way) => way.has(l.from));
+      const b = s.ways.findIndex((way) => way.has(l.to));
+      if (a >= 0 && b >= 0 && a !== b && !s.ways[a].has(l.to)) add(l.path, `this way goes back from ${name(l.from)} into another of the ways that run at the same time. Lead it back to ${name(s.from)} or a box before it.`);
+    }
+  }
+}
+
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const read = (path) => readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
 const stop = (code, message) => {
@@ -357,7 +430,11 @@ const stop = (code, message) => {
   process.exit(code);
 };
 
+// The number lives in SKILL.md, and only there.
+const version = () => /^  version: "([^"]+)"/m.exec(read(join(dirname(fileURLToPath(import.meta.url)), '..', 'SKILL.md')))[1];
+
 function main(args) {
+  if (args[0] === '--version') stop(0, version());
   const [command, input, flag, output] = args;
   if (!['check', 'build', 'extract'].includes(command) || !input || (flag !== undefined && (flag !== '-o' || !output))) stop(2, 'Usage: check <data.json> | build <data.json> [-o <page.html>] | extract <page.html> [-o <data.json>]');
   let source;

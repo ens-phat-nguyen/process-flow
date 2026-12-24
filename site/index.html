@@ -40,6 +40,7 @@
       <a class="button" href="process-flow.zip" download><span lang="vi">Tải skill (.zip)</span><span lang="en">Download the skill (.zip)</span></a>
       <a class="button ghost" href="#examples"><span lang="vi">Xem ví dụ</span><span lang="en">See the examples</span></a>
     </p>
+    <p class="version"><a href="changes.txt"><span lang="vi">Phiên bản <span class="number">1.2.0</span>: có gì thay đổi</span><span lang="en">Version <span class="number">1.2.0</span>: what changed</span></a></p>
   </div>
   <figure class="typed-in">
     <figcaption><span lang="vi">Người dùng gõ</span><span lang="en">What was typed</span></figcaption>
@@ -75,7 +76,7 @@
 <div class="spine" aria-hidden="true"></div>
 <section class="examples" id="examples" aria-labelledby="h-ex">
   <h2 id="h-ex"><span lang="vi">Lời gõ vào, sơ đồ nhận ra</span><span lang="en">Words in, diagrams out</span></h2>
-  <p lang="vi" class="sub">Thời gian đo với Claude Sonnet, mức vừa, mỗi ví dụ một lần, đưa đủ thông tin ngay, tính đến lúc có tệp. Trả lời câu hỏi thì tốn thêm thời gian.</p><p lang="en" class="sub">Times measured with Claude Sonnet at medium effort, one run each, all information given at once, until the file was ready. Answering questions adds time. The four timed runs were typed in Vietnamese; their English versions are translations.</p>
+  <p lang="vi" class="sub">Thời gian đo với Claude Sonnet, mức vừa, mỗi ví dụ một lần, đưa đủ thông tin ngay, tính đến lúc có tệp. Trả lời câu hỏi thì tốn thêm thời gian.</p><p lang="en" class="sub">Times measured with Claude Sonnet at medium effort, one run each, all information given at once, until the file was ready. Answering questions adds time. The five timed runs were typed in Vietnamese; their English versions are translations.</p>
   <article class="example" id="ex-leave">
   <div class="ex-words">
     <p class="level"><span lang="vi">Đơn giản</span><span lang="en">Simple</span></p>
@@ -161,6 +162,23 @@
     <a lang="en" href="examples/complaints-en.html"><img src="media/preview-complaints-en.jpg" width="960" height="720" loading="lazy" alt="Diagram: Handling customer complaints"><span class="open">Open the full page</span></a>
   </div>
 </article>
+<article class="example" id="ex-password">
+  <div class="ex-words">
+    <p class="level"><span lang="vi">Việc một ứng dụng tự làm</span><span lang="en">What an app does by itself</span></p>
+    <h3><span lang="vi">Bấm “Quên mật khẩu” thì sao?</span><span lang="en">What happens after “Forgot password”?</span></h3>
+    <h4><span lang="vi">Lời đã gõ</span><span lang="en">What was typed</span></h4>
+    <details class="typed">
+      <summary><span lang="vi">Xem toàn bộ lời đã gõ</span><span lang="en">Read everything that was typed</span></summary>
+      <div class="said" lang="vi"><p>Vẽ giúp mình chuyện gì xảy ra sau khi một người bấm "Quên mật khẩu" trên ứng dụng của câu lạc bộ. Không cần hỏi thêm, mình kể hết đây.</p><p>Thành viên gõ email và bấm gửi. Ứng dụng tìm tài khoản. Không có tài khoản thì ứng dụng vẫn trả lời y như có, rồi dừng. Có thì ứng dụng tạo một đường link dùng được trong 30 phút và gửi email. Gửi lỗi thì thử lại, tối đa 3 lần, vẫn lỗi thì báo thành viên thử lại sau và dừng.</p><p>Thành viên mở email và bấm vào link. Link quá 30 phút thì ứng dụng bảo xin link mới, rồi dừng. Còn hạn thì thành viên gõ mật khẩu mới. Mật khẩu yếu quá thì gõ lại. Đạt thì ứng dụng đổi mật khẩu, rồi cùng lúc đó đăng xuất các máy khác và gửi email báo mật khẩu đã đổi. Xong cả hai thì thành viên đăng nhập bằng mật khẩu mới.</p></div><div class="said" lang="en"><p>Draw what happens after someone presses "Forgot password" in our club's app. No need to ask, this is everything.</p><p>The member types their email and presses send. The app looks for the account. If there is none, the app still answers as if there were one, and stops. If there is one, the app makes a link that works for 30 minutes and emails it. If sending fails it tries again, at most 3 times, and if it still fails the member is told to try later and it stops.</p><p>The member opens the email and presses the link. If the link is older than 30 minutes the app says to ask for a new one, and stops. If it still works the member types a new password. If it is too weak they type it again. If it is fine the app changes the password, then at the same time signs out the other devices and emails that the password was changed. When both are done the member signs in with the new password.</p></div>
+    </details>
+    <p lang="vi" class="time">Máy làm xong trong <strong>32 giây</strong></p><p lang="en" class="time">Ready in <strong>32 seconds</strong></p>
+    <p lang="vi" class="note">Cũng vẽ được cách một phần mềm xử lý công việc.</p><p lang="en" class="note">It can also draw how a piece of software handles something.</p>
+  </div>
+  <div class="ex-shot">
+    <a lang="vi" href="examples/password-vi.html"><img src="media/preview-password-vi.jpg" width="960" height="720" loading="lazy" alt="Sơ đồ: Quên mật khẩu"><span class="open">Mở cả trang</span></a>
+    <a lang="en" href="examples/password-en.html"><img src="media/preview-password-en.jpg" width="960" height="720" loading="lazy" alt="Diagram: Forgot password"><span class="open">Open the full page</span></a>
+  </div>
+</article>
 </section>
 <div class="spine" aria-hidden="true"><span class="way"><span lang="vi">đến lượt bạn</span><span lang="en">your turn</span></span></div>
 <section class="install" id="install" aria-labelledby="h-in">
@@ -193,7 +211,7 @@
 </main>
 <footer>
   <p><span lang="vi">Sơ đồ được vẽ bằng React Flow và phần mềm nguồn mở khác.</span><span lang="en">Diagrams are drawn with React Flow and other open-source software.</span> <a href="notices.txt"><span lang="vi">Giấy phép của bên thứ ba</span><span lang="en">Third-party notices</span></a></p>
-  <p><a href="license.txt"><span lang="vi">Mã nguồn và skill theo giấy phép MIT</span><span lang="en">Code and skill under the MIT licence</span></a></p>
+  <p><span lang="vi">Thực hiện: <a href="https://github.com/ens-phat-nguyen">Phat Nguyen</a></span><span lang="en">Made by <a href="https://github.com/ens-phat-nguyen">Phat Nguyen</a></span>. <a href="license.txt"><span lang="vi">Mã nguồn và skill theo giấy phép MIT</span><span lang="en">Code and skill under the MIT licence</span></a></p>
   <p><span lang="vi">Trang này không theo dõi và không dùng cookie.</span><span lang="en">This page has no tracking and no cookies.</span></p>
 </footer>
 </body>
