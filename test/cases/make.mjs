@@ -119,3 +119,17 @@ const library = {
   connections: [{ from: 'ask', to: 'check' }, { from: 'check', to: 'buy' }, { from: 'order', to: 'receive' }, { from: 'receive', to: 'ok' }, { from: 'fix', to: 'receive', loop: true, limit: 1 }, { from: 'cat', to: 'tell' }, { from: 'tell', to: 'done' }, { from: 'other', to: 'done' }],
 };
 writeFileSync(here + 'good-english.json', JSON.stringify(library, null, 1));
+
+// Seven tabs: the three of the page and four of its own, one with 3 things and one with 25.
+const many = (n, make) => Array.from({ length: n }, (_, i) => make(i));
+const stations = ['Bếp nướng', 'Bếp xào', 'Quầy pha chế'];
+const tabs = {
+  ...hiring,
+  tabs: [
+    { id: 'kenh', name: 'Kênh đăng tin', question: 'Tin tuyển người đăng ở đâu?', icon: 'place', items: stations.map((_, i) => ({ id: `kenh${i}`, name: ['Trang tuyển dụng', 'Trang của công ty', 'Bảng tin ở sảnh'][i], description: 'Nơi ứng viên thấy tin.', facts: [{ label: 'Chi phí', text: `${i} triệu mỗi tháng` }], links: ['tin'] })) },
+    { id: 'mau', name: 'Mẫu biểu và tài liệu', question: 'Cần giấy tờ nào ở từng chỗ?', icon: 'book', items: many(25, (i) => ({ id: `mau${i}`, name: `Mẫu số ${i + 1}: phiếu ghi nhận kết quả của vòng làm việc`, ...(i % 3 ? {} : { description: 'Dùng cho mọi vị trí, lưu cùng hồ sơ ứng viên trong sáu tháng.' }), facts: [{ label: 'Người giữ', text: 'Phòng nhân sự' }], links: [['loc', 'goi', 'tuyen', 'Phỏng vấn', 'ns', 'kenh0'][i % 6]] })) },
+    { id: 'rr', name: 'Rủi ro', question: 'Chỗ nào dễ hỏng việc?', icon: 'warning', items: [{ id: 'tre', name: 'Ứng viên đổi ý', links: ['ky', 'Nhận việc'] }, { id: 'it', name: 'Ít hồ sơ', links: ['loc', 'kenh1'] }, { id: 'lich', name: 'Trùng lịch phỏng vấn', links: ['hen', 'tp'] }] },
+    { id: 'dc', name: 'Dụng cụ', question: 'Dùng công cụ gì?', icon: 'tool', items: [{ id: 'lc', name: 'Lịch chung', links: ['hen', 'pv'] }] },
+  ],
+};
+writeFileSync(here + 'good-tabs.json', JSON.stringify(tabs, null, 1));

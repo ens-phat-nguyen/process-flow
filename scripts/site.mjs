@@ -7,6 +7,17 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 
+/** A strip of its own above the page: it covers nothing. */
+function withWayBack(html, lang) {
+  const words = lang === 'vi' ? 'Về trang process-flow, xem ví dụ khác' : 'Back to process-flow and the other examples';
+  const style = '<style>body{display:flex;flex-direction:column;height:100%}#root{flex:1;min-height:0;height:auto}.way-back{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;background:#14171c;color:#fff;font:600 14px/1.2 var(--font);text-decoration:none;padding:0 12px;text-align:center}.way-back:hover{text-decoration:underline}.way-back:focus-visible{outline:3px solid #0f41ff;outline-offset:-5px}@media(max-width:760px){aside{top:40px!important}}</style>';
+  const link = `<a class="way-back" href="../index.html?lang=${lang}#examples"><span aria-hidden="true">←</span>${words}</a>`;
+  // Put in by position: the page's own script holds texts that look like these tags.
+  const head = html.indexOf('</head>');
+  const root = html.indexOf('<div id="root"></div>');
+  return html.slice(0, head) + style + html.slice(head, root) + link + html.slice(root);
+}
+
 const temp = mkdtempSync(`${tmpdir()}/process-flow-site-`);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 760, height: 570 }, deviceScaleFactor: 1.5 });
@@ -26,7 +37,16 @@ for (const file of readdirSync('examples').filter((f) => f.endsWith('.json')).so
   await page.waitForSelector('.wire.main path.stroke', { state: 'attached' });
   await page.addStyleTag({ content: 'body{background:#f5f8fe!important}.react-flow__attribution{display:none}' });
   await page.waitForTimeout(600);
+  // An example with tabs of its own is shown by one of them, with the row of tabs above it.
+  if (name === 'restaurant') {
+    await page.setViewportSize({ width: 760, height: 570 });
+    await page.goto(`file://${resolve(out)}#t2`);
+    await page.waitForSelector('.things');
+    await page.waitForTimeout(400);
+  }
   await page.screenshot({ path: `site/media/preview-${name}-${lang}.jpg`, type: 'jpeg', quality: 86 });
+  // Only the examples published here lead back to the landing page; the pages people make do not.
+  writeFileSync(out, withWayBack(readFileSync(out, 'utf8'), lang));
   if (name === 'leave') {
     writeFileSync(`site/demo/leave-${lang}.html`, flat);
   }
@@ -43,3 +63,4 @@ rmSync(temp, { recursive: true, force: true });
 
 execFileSync('node', ['scripts/zip.mjs'], { stdio: 'inherit' });
 copyFileSync('THIRD-PARTY-NOTICES.md', 'site/notices.txt');
+copyFileSync('LICENSE', 'site/license.txt');

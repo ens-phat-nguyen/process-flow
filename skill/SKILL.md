@@ -49,6 +49,20 @@ The page draws a frame around each stage. The frames are what make a long proces
 - Stages only group. Never add a step to fill one.
 - Say in your answer which stages you made, so the person can rename them.
 
+## Extra tabs
+
+The page always shows the flow, the people and the rules. A tab of its own holds one kind of thing that belongs to this work: machines, suppliers, forms, risks, software agents.
+
+- Add a tab only when the person **named** several real things of one kind (about three or more), and they matter in more than one place or have facts of their own. Otherwise keep them as text in the step (`tools`, `rules`, `inputs`).
+- A simple process gets no extra tab. At most four.
+- Never invent a kind, a thing or a fact to fill a tab. Never repeat people or rules as a tab: people are roles, rules belong to steps.
+- Name the tab and its question in the person's own words.
+- Link each thing to the steps or decisions where the person said it is used.
+- Do not offer a list of possible tabs. If it is unclear whether something should be a tab, ask one plain question, such as "Do you want your suppliers listed on a page of their own?"
+- In your answer, say which tabs you made.
+
+"Add a tab for ..." on an existing page: get the data as below, add the tab from what they said, and ask only for what is missing, at least which steps use each thing. "Remove that tab": remove it from `tabs`, move nothing and lose nothing else; keep a fact as text in its step if the step needs it.
+
 ## Make the page
 
 1. Write the data to a `.json` file next to where the page should go. The format is in [references/format.md](references/format.md). Read it before you write the first file.

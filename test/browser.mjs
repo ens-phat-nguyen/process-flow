@@ -132,6 +132,81 @@ for (const engine of [chromium, webkit, firefox]) {
     }
     console.log('ok', engine.name(), name);
   }
+  // Tabs of its own, seven in all: every one reachable, no name shown half, cards and details, marks in the flow.
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+    const where = `${engine.name()} tabs ${viewport.width}`;
+    const context = await browser.newContext({ viewport, offline: true });
+    const page = await context.newPage();
+    const wrong = [];
+    page.on('pageerror', (e) => wrong.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && wrong.push(m.text()));
+    await page.goto(`file://${out}/good-tabs.html`);
+    await page.waitForSelector('.react-flow__node');
+    await page.waitForTimeout(300);
+    const tabs = page.locator('.views a');
+    assert.equal(await tabs.count(), 7, where);
+    const half = () =>
+      page.evaluate(() => {
+        const box = document.querySelector('.views').getBoundingClientRect();
+        return [...document.querySelectorAll('.views a')].filter((a) => {
+          const r = a.getBoundingClientRect();
+          const inView = r.right > box.left + 1 && r.left < box.right - 1;
+          const whole = r.left >= box.left - 1 && r.right <= box.right + 1;
+          const cut = [...a.children].some((c) => c.scrollWidth > c.clientWidth + 1);
+          return inView && (cut || (!whole && getComputedStyle(a.firstElementChild).visibility !== 'hidden'));
+        }).length;
+      });
+    assert.equal(await half(), 0, `${where}: a tab name is cut`);
+    const overflow = await page.evaluate(() => document.querySelector('.views').scrollWidth > document.querySelector('.views').clientWidth + 2);
+    assert.equal(await page.locator('.slide.right').isVisible(), overflow, `${where}: the sign of more tabs`);
+    if (overflow) {
+      for (let i = 0; i < 8 && (await page.locator('.slide.right').isEnabled()); i++) {
+        await page.click('.slide.right');
+        await page.waitForTimeout(600);
+        assert.equal(await half(), 0, `${where}: a tab name is cut after sliding`);
+      }
+      assert.ok(await page.locator('.slide.left').isEnabled(), where);
+    }
+    for (let i = 3; i < 7; i++) {
+      await page.evaluate((hash) => (location.hash = hash), `#t${i - 2}`);
+      await page.waitForSelector('.things > li');
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator('.things > li').count(), [3, 25, 3, 1][i - 3], where);
+      assert.equal(await page.evaluate(() => [...document.querySelectorAll('.page *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length), 0, `${where}: sideways in tab ${i}`);
+      assert.ok(await page.locator(`.views a[href="#t${i - 2}"] b`).isVisible(), `${where}: the current tab is out of sight`);
+    }
+    // A thing opens with what uses it; the step shows it back under the name of the tab; the flow marks the step.
+    await page.evaluate(() => (location.hash = '#t3'));
+    await page.locator('.things .person', { hasText: 'Ứng viên đổi ý' }).click();
+    await page.waitForSelector('.detail h2');
+    assert.match(await page.innerText('.detail'), /Dùng ở[\s\S]*Ứng viên ký thư mời/, where);
+    await page.click('.show-flow');
+    await page.waitForSelector('.marked');
+    await page.waitForTimeout(700);
+    assert.equal(await page.locator('.detail').count(), 0, where);
+    assert.ok((await page.locator('.box.selected').count()) >= 2, `${where}: nothing is marked`);
+    assert.ok((await page.locator('.box.faded').count()) > 3, where);
+    const seen = await page.evaluate(() => {
+      const view = document.querySelector('.react-flow').getBoundingClientRect();
+      return [...document.querySelectorAll('.box.selected .head')].some((b) => ((r) => r.top < view.bottom && r.bottom > view.top && r.left < view.right && r.right > view.left)(b.getBoundingClientRect()));
+    });
+    assert.ok(seen, `${where}: the marked boxes are out of sight`);
+    await page.locator('.box.selected .head').first().click();
+    await page.waitForSelector('.detail h2');
+    assert.match(await page.innerText('.detail'), /Rủi ro[\s\S]*Ứng viên đổi ý/, `${where}: the step does not show its thing`);
+    assert.equal(await page.locator('.box.faded').count(), 0, where);
+    // From the flow, a chip of a thing keeps the flow beside it.
+    await page.locator('.detail .links-to a', { hasText: 'Ứng viên đổi ý' }).click();
+    await page.waitForFunction(() => document.querySelector('.detail h2')?.textContent.includes('đổi ý'));
+    assert.match(page.url(), /#flow\//, where);
+    await page.fill('.search input', 'mẫu số 17');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('.detail h2')?.textContent.includes('Mẫu số 17'));
+    assert.deepEqual(wrong, [], where);
+    await context.close();
+    console.log('ok', where);
+  }
+
   // In a short window every part's detail can be read to its end.
   for (const viewport of [{ width: 1280, height: 720 }, { width: 960, height: 540 }]) {
     for (const name of names) {

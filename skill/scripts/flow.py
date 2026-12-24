@@ -9,13 +9,14 @@ import json
 import os
 import re
 import sys
+import unicodedata
 
 SLOT = '<script type="application/json" id="data">'
 END = '</' + 'script>'
 ID = re.compile(r'[A-Za-z][A-Za-z0-9_-]*\Z')
 PLACEHOLDERS = ['chưa rõ', 'không rõ', 'chưa biết', 'không biết', 'unknown', 'not known', 'n/a', 'tbd', 'todo', '?', '...', '…']
 KEYS = {
-    'top': ['version', 'lang', 'title', 'summary', 'roles', 'stages', 'starts', 'steps', 'decisions', 'ends', 'connections'],
+    'top': ['version', 'lang', 'title', 'summary', 'roles', 'stages', 'starts', 'steps', 'decisions', 'ends', 'connections', 'tabs'],
     'roles': ['id', 'name', 'about'],
     'stages': ['name', 'about', 'lead'],
     'starts': ['id', 'name', 'description'],
@@ -24,7 +25,16 @@ KEYS = {
     'ends': ['id', 'name', 'description'],
     'outcomes': ['label', 'to', 'when', 'loop', 'limit'],
     'connections': ['from', 'to', 'label', 'when', 'loop', 'limit'],
+    'tabs': ['id', 'name', 'question', 'icon', 'items'],
+    'things': ['id', 'name', 'description', 'facts', 'links'],
+    'facts': ['label', 'text'],
 }
+ICONS = ['box', 'tool', 'book', 'bolt', 'bot', 'place', 'shield', 'money', 'warning', 'folder', 'list', 'truck']
+BUILT_IN = ['flow', 'people', 'rules', 'rules and decisions', 'quy trình', 'con người', 'quy tắc', 'quy tắc và quyết định']
+
+
+def nfc(s):
+    return unicodedata.normalize('NFC', s)
 LISTS = ['inputs', 'outputs', 'tools', 'rules']
 ITEMS = ['starts', 'steps', 'decisions', 'ends']
 
@@ -352,8 +362,86 @@ def check(data):
     if ends and stuck and not problems:
         add(stuck['path'], 'from %s no end can be reached. Add a way out of this circle.' % stuck['label'])
 
+    # Extra tabs: things of one kind, each linked to the flow, to a person or to a thing of another tab.
+    things = {}
+    tabs = items_of(data, 'tabs', '')
+    if len(tabs) > 4:
+        add('tabs', 'there are %d tabs; at most 4. Keep the ones that matter most and write the rest as text in the steps.' % len(tabs))
+    tab_ids = set()
+    for tab, path in tabs:
+        keys(tab, 'tabs', path)
+        tid = tab.get('id') if isinstance(tab.get('id'), str) else ''
+        if not ID.match(tid):
+            add(path + '.id', 'must be letters without accents, digits, - or _, starting with a letter.')
+        elif tid in tab_ids:
+            add(path + '.id', '"%s" is used twice. Give each tab its own id.' % tid)
+        tab_ids.add(tid)
+        name = text(tab, 'name', path, True)
+        question = text(tab, 'question', path, True)
+        if len(name) > 30:
+            add(path + '.name', 'is too long for a tab: 30 characters at most.')
+        if len(question) > 60:
+            add(path + '.question', 'is too long: 60 characters at most.')
+        if nfc(name).lower() in BUILT_IN:
+            add(path + '.name', 'the page already has the tab "%s". Remove this one.' % name)
+        if 'icon' in tab and tab['icon'] not in ICONS:
+            add(path + '.icon', 'must be one of: %s.' % ', '.join(ICONS))
+        if 'items' not in tab or tab['items'] == []:
+            add(path + '.items', 'this tab has no items. Add them, or remove the tab.')
+        for x, p in items_of(tab, 'items', path + '.'):
+            keys(x, 'things', p)
+            xid = x.get('id') if isinstance(x.get('id'), str) else ''
+            label = text(x, 'name', p, True)
+            thing = {'id': xid, 'path': p, 'tab': path, 'label': '"%s"' % (label or xid), 'links': [], 'written': False}
+            if not ID.match(xid):
+                add(p + '.id', 'must be letters without accents, digits, - or _, starting with a letter.')
+            elif xid in things or xid in items or xid in roles:
+                add(p + '.id', '"%s" is already the id of a role, a box or another item. Give each its own id.' % xid)
+            else:
+                things[xid] = thing
+            text(x, 'description', p, False)
+            if 'facts' in x and not isinstance(x['facts'], list):
+                add(p + '.facts', 'must be a list like [{"label": "...", "text": "..."}].')
+            else:
+                for f, q in items_of(x, 'facts', p + '.'):
+                    keys(f, 'facts', q)
+                    text(f, 'label', q, True)
+                    text(f, 'text', q, True)
+            if 'links' not in x:
+                continue
+            thing['written'] = not isinstance(x['links'], list) or len(x['links']) > 0
+            if not isinstance(x['links'], list):
+                add(p + '.links', 'must be a list of ids, for example ["step-id"].')
+            else:
+                for i, v in enumerate(x['links']):
+                    if not isinstance(v, str):
+                        add('%s.links[%d]' % (p, i), 'must be a text in quotes: an id, or the words of a stage.')
+                    else:
+                        thing['links'].append((v.strip(), '%s.links[%d]' % (p, i)))
+    stage_words = {nfc(s) for s in stages}
+    linked = set()
+    for thing in things.values():
+        for to, p in thing['links']:
+            other = things.get(to)
+            box = items.get(to)
+            if other:
+                if other['tab'] == thing['tab']:
+                    add(p, '%s and %s are on the same tab. Link to steps, decisions, stages, roles or items of other tabs.' % (thing['label'], other['label']))
+                else:
+                    linked.add(to)
+            elif box and to in roles:
+                add(p, '"%s" is both the id of a role and of a box. Rename one of them.' % to)
+            elif box:
+                if box['kind'] in ('starts', 'ends'):
+                    add(p, '%s is a start or an end. Link to a step, decision, stage, role or an item of another tab.' % box['label'])
+            elif to not in roles and nfc(to) not in stage_words:
+                add(p, 'there is nothing called "%s". Use the id of a step, decision, role or item of another tab, or the exact words of a stage.' % to)
+    for thing in things.values():
+        if not thing['written'] and thing['id'] not in linked:
+            add(thing['path'], '%s is linked to nothing. Add to its "links" the id of the step where it is used, or remove it.' % thing['label'])
+
     # The page must never show an internal code.
-    codes = [c for c in list(items) + list(roles) if len(c) >= 3 and re.search(r'[0-9_-]', c)]
+    codes = [c for c in list(items) + list(roles) + list(things) if len(c) >= 3 and re.search(r'[0-9_-]', c)]
     for path, value in visible:
         for code in codes:
             if re.search(r'(^|[^A-Za-z0-9_-])%s($|[^A-Za-z0-9_-])' % code, value):

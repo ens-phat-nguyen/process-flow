@@ -10,6 +10,8 @@ mkdirSync(out, { recursive: true });
 execFileSync('node', ['test/cases/make.mjs']);
 const hiring = () => JSON.parse(readFileSync('test/cases/good-hiring.json', 'utf8'));
 const step = (d, id) => d.steps.find((s) => s.id === id);
+const thing = (id, links) => ({ id, name: id, links });
+const tab = (id, items) => ({ id, name: `Thẻ ${id}`, question: 'Cái gì?', items });
 
 // Each bad case: how the good data is broken, and what the message must say.
 const bad = {
@@ -26,6 +28,13 @@ const bad = {
   'wrong-types': [(d) => ((d.version = '1'), (d.lang = 'fr'), (step(d, 'tin').inputs = 'x'), (step(d, 'loc').needsPerson = 'yes'), (d.decisions[0].outcomes[1].limit = 1.5)), /version: must be 1/],
   'no-ends': [(d) => (d.ends = []), /ends: is missing/],
   empty: [(d) => Object.keys(d).forEach((k) => delete d[k]), /lang: must be/],
+  'tabs-many': [(d) => (d.tabs = [1, 2, 3, 4, 5].map((n) => tab(`t${n}`, [thing(`x${n}`, ['tin'])]))), /there are 5 tabs; at most 4/],
+  'tabs-empty': [(d) => (d.tabs = [tab('t', [])]), /tabs\[0\]\.items: this tab has no items/],
+  'tabs-unknown-link': [(d) => (d.tabs = [tab('t', [thing('may', ['khong'])])]), /tabs\[0\]\.items\[0\]\.links\[0\]: there is nothing called "khong"/],
+  'tabs-unlinked': [(d) => (d.tabs = [tab('t', [thing('may', ['tin']), thing('kho', [])])]), /"kho" is linked to nothing/],
+  'tabs-end': [(d) => (d.tabs = [tab('t', [thing('may', ['xong'])])]), /is a start or an end/],
+  'tabs-same': [(d) => (d.tabs = [tab('t', [thing('may', ['kho']), thing('kho', ['tin'])])]), /are on the same tab/],
+  'tabs-types': [(d) => (d.tabs = [{ ...tab('t', [{ id: 'may', name: 'may', links: 'tin', facts: { Giá: '1' } }]), icon: 'robot', name: 'Con người', color: 'red' }, { id: 'u', name: 'x'.repeat(31), items: [{ id: 'tin', name: 'y', facts: [{ label: 'a', text: 2 }], links: [3] }] }]), /"color" is not a field here[\s\S]*already has the tab[\s\S]*icon: must be one of[\s\S]*facts: must be a list like[\s\S]*links: must be a list of ids[\s\S]*"question" is missing[\s\S]*30 characters[\s\S]*text: must be a text[\s\S]*links\[0\]: must be a text/],
 };
 const badText = {
   'syntax-comma': ['{\n  "lang": "vi",\n  "title": "a",\n}', /line 4, column 1: expected a key in double quotes/],

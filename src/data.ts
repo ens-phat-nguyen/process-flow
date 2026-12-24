@@ -21,7 +21,10 @@ export type Item = {
 };
 export type Link = { from: string; to: string; label: string; when: string; loop: boolean; limit?: number };
 export type Stage = { name: string; about: string; lead?: string };
-export type Doc = { lang: 'vi' | 'en'; title: string; summary: string; roles: Role[]; stages: Stage[]; items: Item[]; links: Link[] };
+/** A thing of one kind on an extra tab: an agent, a station, a supplier. */
+export type Entry = { id: string; name: string; description: string; facts: { label: string; text: string }[]; links: string[] };
+export type Tab = { name: string; question: string; icon: string; entries: Entry[] };
+export type Doc = { lang: 'vi' | 'en'; title: string; summary: string; roles: Role[]; stages: Stage[]; items: Item[]; links: Link[]; tabs: Tab[] };
 
 type Raw = Record<string, unknown>;
 const isObj = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -64,7 +67,26 @@ export function normalise(input: unknown): Doc | undefined {
   }
   for (const c of list(input.connections)) link(str(c.from), c);
   const known = new Set(items.map((i) => i.id));
+  const taken = new Set<string>();
+  const tabs = list(input.tabs)
+    .map((tab) => ({
+      name: str(tab.name),
+      question: str(tab.question),
+      icon: str(tab.icon),
+      entries: list(tab.items)
+        .map((x) => ({
+          id: str(x.id),
+          name: str(x.name),
+          description: str(x.description),
+          facts: list(x.facts).map((f) => ({ label: str(f.label), text: str(f.text) })).filter((f) => f.label && f.text),
+          links: texts(x.links),
+        }))
+        .filter((x) => x.id && x.name && !taken.has(x.id) && !!taken.add(x.id)),
+    }))
+    .filter((tab) => tab.name && tab.entries.length)
+    .slice(0, 4);
   return {
+    tabs,
     lang: input.lang === 'en' ? 'en' : 'vi',
     title: str(input.title),
     summary: str(input.summary),

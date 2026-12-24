@@ -62,7 +62,8 @@ One JSON object. Write the texts in the person's language. Leave out every field
 | `limit` | `2`, a whole number above 0 | `"2"`, `"Tối đa 2 lần"`, `"2 times"` |
 | `version` | `1` | `"1"` |
 | `loop`, `needsPerson` | `true` or `false` | `"true"`, `"có"` |
-| `inputs`, `outputs`, `tools`, `rules` | a list: `["Email"]` | one text: `"Email"` |
+| `inputs`, `outputs`, `tools`, `rules`, `links` | a list: `["Email"]` | one text: `"Email"` |
+| `facts` | `[{ "label": "Giá", "text": "5 triệu" }]` | `{ "Giá": "5 triệu" }` |
 
 - `timeLimit` and `mayAsk` look like a number and a yes/no but are texts: `"2 ngày"`, `"Hỏi kế toán khi chưa rõ mã chi phí"`.
 - `id`: short, letters without accents, digits, `-`, `_`. Readers never see ids; never write one inside a visible text.
@@ -70,6 +71,42 @@ One JSON object. Write the texts in the person's language. Leave out every field
 - `needsPerson: true`: the work stops here until a person acts, such as a signature or a customer's reply. It is highlighted. A decision is highlighted when it has a `decider`; give it one whenever the person said who decides, and leave it out for an automatic check or when it is not known.
 - `mayAsk`: a sentence saying whom someone may ask during this step, and when. It shows a small mark.
 - `stage`: the same words on each step or decision of one phase. The page draws a frame around them.
+
+## Extra tabs
+
+Optional: leave `tabs` out unless SKILL.md says to add one.
+
+```json
+"tabs": [
+  {
+    "id": "may",
+    "name": "Thiết bị",
+    "question": "Việc nào dùng máy gì?",
+    "icon": "tool",
+    "items": [
+      {
+        "id": "maychieu",
+        "name": "Máy chiếu",
+        "description": "Dùng ở phòng họp lớn",
+        "facts": [{ "label": "Số lượng", "text": "2 cái" }],
+        "links": ["xin", "giao", "hc"]
+      }
+    ]
+  }
+]
+```
+
+| Where | Fields |
+|---|---|
+| tab | `id`, `name` (30 characters at most), `question` (short, 60 at most), `icon`, `items` (at least one) |
+| item | `id`, `name`, `description`, `facts`, `links` |
+| fact | `label`, `text`: both texts, also for numbers: `"2 cái"` |
+
+- `icon` is one of: `box`, `tool`, `book`, `bolt`, `bot` (software agent), `place`, `shield`, `money`, `warning`, `folder`, `list`, `truck`.
+- `links` is a list of texts. Each is the `id` of a step, a decision, a role or an item on **another** tab, or the exact words of a `stage`. Not a start or an end.
+- Write each link once, on the item. The page shows it from both sides.
+- Every item needs a link of its own, or another item that links to it.
+- Item ids are different from all role and box ids.
 
 ## Ways between boxes
 
@@ -84,4 +121,4 @@ One JSON object. Write the texts in the person's language. Leave out every field
 
 ## Without the tool, check this yourself
 
-At least one start, one step or decision, one end. All ids different. Every `to`, `from`, `role`, `decider` exists. Every start and step leads somewhere. Every decision has at least two outcomes, each with `label` and `to`. Every box can be reached from a start and can reach an end. Every way back has `"loop": true`. No comments or trailing commas.
+At least one start, one step or decision, one end. All ids different. Every `to`, `from`, `role`, `decider` exists. Every start and step leads somewhere. At most four tabs, none empty, every item linked. Every decision has at least two outcomes, each with `label` and `to`. Every box can be reached from a start and can reach an end. Every way back has `"loop": true`. No comments or trailing commas.

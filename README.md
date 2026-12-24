@@ -1,7 +1,8 @@
 # process-flow
 
 A skill that turns any process into one HTML page with a clickable diagram. You tell your AI how the work goes,
-it asks a few questions, and you get a file that opens in a browser and works offline.
+it asks a few questions, and you get a file that opens in a browser and works offline. When your work has other
+things worth seeing at a glance, such as equipment, suppliers or risks, the page gets tabs for them.
 
 [![A leave request told to an AI, then the diagram it made](site/media/readme-en.webp)](https://ens-phat-nguyen.github.io/process-flow/)
 
@@ -30,7 +31,8 @@ what you type to your AI goes to that AI's provider.
 ## Tiếng Việt
 
 process-flow là một skill biến một quy trình bất kỳ thành một trang HTML có sơ đồ bấm xem được. Bạn kể cho AI
-công việc chạy ra sao, AI hỏi vài câu, bạn nhận một tệp mở bằng trình duyệt, không cần mạng.
+công việc chạy ra sao, AI hỏi vài câu, bạn nhận một tệp mở bằng trình duyệt, không cần mạng. Công việc có thêm thiết bị, nhà
+cung cấp hay rủi ro đáng xem riêng thì trang có thêm thẻ cho chúng.
 
 Tải [tệp zip](https://ens-phat-nguyen.github.io/process-flow/process-flow.zip), thêm vào AI của bạn theo bảng trên, rồi nói: "Vẽ giúp mình quy trình xin
 nghỉ phép của nhóm. Thiếu gì thì hỏi mình." Hướng dẫn từng bước bằng tiếng Việt có trên
@@ -71,4 +73,4 @@ same tool twice: change both, then run `npm test`.
 ## Notices
 
 Third-party software and the typeface are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-No licence has been chosen yet for the code of this repository.
+The code of this repository and the skill are under the [MIT licence](LICENSE).

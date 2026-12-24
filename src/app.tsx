@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { Canvas, PersonMark } from './canvas.tsx';
 import { layout, type Placed } from './layout.ts';
 import type { Group, Part } from './model.ts';
-import { address, Chip, data, doc, embed, go, Icon, open, parts, read, views, type View } from './shared.tsx';
+import { address, tabIcon, tabOf, Chip, data, doc, embed, go, Icon, open, parts, read, views, type View } from './shared.tsx';
 import { t } from './text.ts';
 import './viewer.css';
 import './style.css';
@@ -126,11 +126,11 @@ function Legend() {
   );
 }
 
-function Side({ side, groups }: { side: 'in' | 'out'; groups: Group[] }) {
+function Side({ side, groups, entry }: { side: 'in' | 'out'; groups: Group[]; entry: boolean }) {
   return (
     <div className={`side ${side}`}>
-      <h4>{side === 'in' ? t.leadsHere : t.leadsOn}</h4>
-      {groups.length === 0 && <p className="muted">{side === 'in' ? t.nothingBefore : t.nothingAfter}</p>}
+      <h4>{entry ? (side === 'in' ? t.usedIn : t.linkedTo) : side === 'in' ? t.leadsHere : t.leadsOn}</h4>
+      {groups.length === 0 && <p className="muted">{entry ? (side === 'in' ? t.notUsed : t.noOther) : side === 'in' ? t.nothingBefore : t.nothingAfter}</p>}
       {groups.map((g) => (
         <div className="group" key={g.label}>
           <h5>{g.label}</h5>
@@ -154,11 +154,11 @@ function Connections({ part }: { part: Part }) {
     <section aria-label={t.connections}>
       <h3>{t.connections}</h3>
       <div className="links">
-        <Side side="in" groups={part.in} />
+        <Side side="in" groups={part.in} entry={part.kind === 'entry'} />
         <div className="centre">
           <span>{part.name}</span>
         </div>
-        <Side side="out" groups={part.out} />
+        <Side side="out" groups={part.out} entry={part.kind === 'entry'} />
       </div>
     </section>
   );
@@ -190,6 +190,12 @@ function Detail({ id, full, toggle, close, back }: { id: string; full: boolean; 
         {part.purpose && <p className="purpose">{part.purpose}</p>}
       </header>
       <div className="body">
+        {!!part.uses?.length && (
+          <button type="button" className="show-flow" onClick={() => go(address('flow', id, true))}>
+            <Icon name="search" />
+            {t.showInFlow}
+          </button>
+        )}
         <Connections part={part} />
         {part.settings.length > 0 && (
           <section aria-label={t.details}>
@@ -200,6 +206,15 @@ function Detail({ id, full, toggle, close, back }: { id: string; full: boolean; 
                   <dt>{s.label}</dt>
                   <dd>
                     {s.text?.map((x, i) => <p key={i}>{x}</p>)}
+                    {s.links && (
+                      <ul className="tags links-to">
+                        {s.links.map((l) => (
+                          <li key={l}>
+                            <Chip id={l} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {s.chips && (
                       <ul className="tags">
                         {s.chips.map((c, i) => (
@@ -309,11 +324,131 @@ function Rules() {
   );
 }
 
+/** An extra tab: a card for each thing, with what it is linked to, grouped by kind. */
+function Things({ view, selected }: { view: View; selected?: string }) {
+  const tab = tabOf(view)!;
+  return (
+    <div className="page rules">
+      <section>
+        <h3>{tab.question || tab.name}</h3>
+        <ul className="gates things">
+          {tab.entries.map((id) => {
+            const p = parts[id];
+            const facts = p.settings.filter((s) => s.text);
+            return (
+              <li key={id} className={id === selected ? 'panel selected' : 'panel'}>
+                <button type="button" className="person" onClick={() => open(id)} data-ref={id}>
+                  <Icon name={tabIcon(p.icon)} />
+                  <b>{p.name}</b>
+                </button>
+                {p.purpose && <p className="muted">{p.purpose}</p>}
+                {facts.length > 0 && (
+                  <dl className="facts">
+                    {facts.map((f, i) => (
+                      <div key={i}>
+                        <dt>{f.label}</dt>
+                        <dd>{f.text![0]}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {[...p.in, ...p.out].map((g) => (
+                  <div key={g.label}>
+                    <h4>{g.label}</h4>
+                    <ul className="tags">
+                      {g.ids.map((other) => (
+                        <li key={other}>
+                          <Chip id={other} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+/** Slides the row of tabs, and nothing else, until the current one is whole. */
+function reveal(el: HTMLElement) {
+  const a = el.querySelector('[aria-current]');
+  if (!a) return;
+  const [box, r] = [el.getBoundingClientRect(), a.getBoundingClientRect()];
+  if (r.left < box.left) el.scrollLeft += Math.floor(r.left - box.left);
+  else if (r.right > box.right) el.scrollLeft += Math.ceil(r.right - box.right);
+}
+
+/** The tabs. Those that do not fit are to the side: an arrow says so, and no name is shown half. */
+function Tabs({ view, choose }: { view: View; choose: (v: View) => void }) {
+  const nav = useRef<HTMLElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+  useEffect(() => {
+    const el = nav.current!;
+    const look = () => {
+      const box = el.getBoundingClientRect();
+      for (const a of el.querySelectorAll('a')) {
+        const r = a.getBoundingClientRect();
+        a.classList.toggle('half', r.width <= box.width && (r.left < box.left - 1 || r.right > box.right + 1));
+      }
+      setMore({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+    };
+    // The arrows take room when they appear: the current tab is brought back into what is left.
+    const size = new ResizeObserver(() => (reveal(el), look()));
+    size.observe(el);
+    el.addEventListener('scroll', look);
+    document.fonts?.ready.then(look);
+    return () => (size.disconnect(), el.removeEventListener('scroll', look));
+  }, []);
+  useEffect(() => reveal(nav.current!), [view]);
+  const slide = (by: number) => nav.current!.scrollBy({ left: by * Math.max(160, nav.current!.clientWidth * 0.8), behavior: 'smooth' });
+  const arrow = (side: 'left' | 'right') => (
+    <button type="button" className={`slide ${side}`} aria-label={side === 'left' ? t.moreLeft : t.moreRight} hidden={!more.left && !more.right} disabled={!more[side]} onClick={() => slide(side === 'left' ? -1 : 1)}>
+      {side === 'left' ? '‹' : '›'}
+    </button>
+  );
+  return (
+    <div className="tabbar">
+      {arrow('left')}
+      <nav className="views" ref={nav} aria-label={t.viewsLabel}>
+        {views.map((v: View) => {
+          const own = tabOf(v);
+          const words = own ?? t.views[v as 'flow'];
+          return (
+            <a
+              key={v}
+              href={`#${v}`}
+              aria-current={v === view ? 'page' : undefined}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey) return;
+                e.preventDefault();
+                choose(v);
+              }}
+            >
+              <b>
+                {own && <Icon name={tabIcon(own.icon)} />}
+                {words.name}
+              </b>
+              <span>{words.question}</span>
+            </a>
+          );
+        })}
+      </nav>
+      {arrow('right')}
+    </div>
+  );
+}
+
 function App() {
   const [route, setRoute] = useState(() => read(location.hash));
   const [full, setFull] = useState(false);
   const [placed, setPlaced] = useState<Placed>();
-  const { view, id } = route;
+  const { view, id, mark } = route;
+  const shown = mark ? undefined : id;
+  const words = tabOf(view) ?? t.views[view as 'flow'];
 
   useEffect(() => {
     // A narrow screen has its own placing: the other boxes stand below, not beside.
@@ -336,42 +471,36 @@ function App() {
     return () => removeEventListener('keydown', key);
   }, [view, id]);
   useEffect(() => {
-    document.querySelector('.views [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     document.title = `${id ? `${parts[id].name} · ` : ''}${doc!.title}`;
   }, [view, id]);
 
   return (
     <div className="app">
-      {!embed && <div className="top">
+      {!embed && <div className={data.tabs.length ? 'top many' : 'top'}>
         <h1 title={doc!.summary}>{doc!.title}</h1>
-        <nav className="views" aria-label={t.viewsLabel}>
-          {views.map((v: View) => (
-            <a
-              key={v}
-              href={`#${v}`}
-              aria-current={v === view ? 'page' : undefined}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey) return;
-                e.preventDefault();
-                setFull(false);
-                go(address(v));
-              }}
-            >
-              <b>{t.views[v].name}</b>
-              <span>{t.views[v].question}</span>
-            </a>
-          ))}
-        </nav>
+        <Tabs view={view} choose={(v) => (setFull(false), go(address(v)))} />
         <Search />
       </div>}
-      <div className={['work', id && 'with-detail', id && full && 'full'].filter(Boolean).join(' ')}>
-        {id && (
+      <div className={['work', shown && 'with-detail', shown && full && 'full'].filter(Boolean).join(' ')}>
+        {shown && (
           <aside aria-label={t.detail}>
-            <Detail key={id} id={id} full={full} toggle={() => setFull(!full)} close={close} back={back} />
+            <Detail key={shown} id={shown} full={full} toggle={() => setFull(!full)} close={close} back={back} />
           </aside>
         )}
-        <main aria-label={t.views[view].question}>
-          {view === 'people' ? <People selected={id} /> : view === 'rules' ? <Rules /> : placed && <Canvas key={placed.width} placed={placed} selected={id} />}
+        <main aria-label={words.question || words.name}>
+          {tabOf(view) ? <Things key={view} view={view} selected={id} /> : view === 'people' ? <People selected={id} /> : view === 'rules' ? <Rules /> : placed && <Canvas key={placed.width} placed={placed} selected={id} />}
+          {mark && (
+            <p className="marked">
+              <Icon name={tabIcon(parts[id!].icon)} />
+              <button type="button" className="what" onClick={() => go(address('flow', id))}>
+                <b>{parts[id!].name}</b>
+                <span>{t.places(parts[id!].uses!.length)}</span>
+              </button>
+              <button type="button" className="tool" onClick={close}>
+                {t.close}
+              </button>
+            </p>
+          )}
           {view === 'flow' && !id && !embed && <Legend />}
         </main>
       </div>

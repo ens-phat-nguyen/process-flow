@@ -12,11 +12,16 @@
     const $$ = (s) => [...document.querySelectorAll(s)];
     const titles = { vi: 'process-flow: Kể công việc chạy ra sao. Nhận về sơ đồ.', en: document.title };
 
+    let moved = false;
+    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(type, () => (moved = true), { passive: true, once: true });
+
     // A diagram page is loaded only for the language in view, and is as tall as it says it is.
     const load = () => $$('iframe[lang]').forEach((f) => f.lang === lang && !f.src && (f.src = f.dataset.src));
     addEventListener('message', (e) => {
       const frame = $$('iframe').find((f) => f.contentWindow === e.source);
       if (frame && e.data && e.data.flowHeight > 0) {
+        // Arriving at a section: the diagram above it grows after the jump, so jump again.
+        setTimeout(() => !moved && location.hash && document.querySelector(location.hash)?.scrollIntoView({ behavior: 'instant' }), 0);
         frame.style.height = `${Math.min(e.data.flowHeight, 4000)}px`;
         tell();
       }

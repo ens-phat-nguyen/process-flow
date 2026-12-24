@@ -2,7 +2,7 @@
 // SHOTS=<folder> keeps a full-page picture of each.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
@@ -202,6 +202,42 @@ for (const engine of [chromium, webkit, firefox]) {
     check(end.y + end.height <= height + 1 && end.y + end.height <= panel.y + panel.height + 1, `${engine.name()} ${width}x${height}: the end of the embedded detail is out of reach`);
     await context.close();
   }
+  await browser.close();
+}
+
+{
+  // The published examples lead back to the examples of the landing page; nothing else does.
+  const browser = await chromium.launch();
+  const names = readdirSync('site/examples').filter((f) => f.endsWith('.html'));
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    for (const file of names) {
+      const lang = file.slice(-7, -5);
+      const where = `way back ${viewport.width} ${file}`;
+      const page = await browser.newPage({ viewport, locale: lang === 'vi' ? 'en-US' : 'vi-VN' });
+      await page.goto(`${base}examples/${file}`);
+      await page.waitForSelector('.react-flow__node');
+      const link = page.locator('a.way-back');
+      check(await link.isVisible(), `${where}: not visible`);
+      const covered = () =>
+        page.evaluate(() => {
+          const a = document.querySelector('.way-back').getBoundingClientRect();
+          return ['.top', '.canvas', 'aside', '.search', '.page'].filter((s) => [...document.querySelectorAll(s)].some((e) => e.getBoundingClientRect().height && e.getBoundingClientRect().top < a.bottom - 1));
+        });
+      check(!(await covered()).length, `${where}: overlaps ${await covered()}`);
+      await page.locator('.react-flow__node .head').nth(1).click();
+      await page.waitForSelector('.detail h2');
+      check(!(await covered()).length, `${where}: overlaps with a detail open ${await covered()}`);
+      await link.click();
+      await page.waitForURL((u) => u.pathname === '/process-flow/index.html' && u.hash === '#examples');
+      await page.waitForTimeout(900);
+      check((await page.getAttribute('html', 'lang')) === lang, `${where}: language`);
+      const top = await page.evaluate(() => document.getElementById('examples').getBoundingClientRect().top);
+      check(Math.abs(top) < 80, `${where}: the examples are ${Math.round(top)}px from the top`);
+      await page.close();
+    }
+  }
+  for (const file of readdirSync('site/demo')) check(!readFileSync(`site/demo/${file}`, 'utf8').includes('class="way-back"'), `${file}: the embedded diagram has a way back`);
+  check(!readFileSync('skill/assets/page.html', 'utf8').includes('way-back'), 'the skill template has a way back');
   await browser.close();
 }
 

@@ -3,13 +3,17 @@ import type { Doc, Item, Link } from './data.ts';
 import { t } from './text.ts';
 
 export type Person = 'waits' | 'approve' | 'ask';
-export type PartKind = 'start' | 'step' | 'decision' | 'end' | 'stage' | 'role';
+export type PartKind = 'start' | 'step' | 'decision' | 'end' | 'stage' | 'role' | 'entry';
 export type Group = { label: string; ids: string[]; plain: string[] };
-export type Setting = { label: string; text?: string[]; chips?: string[] };
-export type Part = { id: string; kind: PartKind; name: string; kindText: string; purpose: string; status?: string; in: Group[]; out: Group[]; settings: Setting[] };
+/** `links` are parts, shown as chips that open them. */
+export type Setting = { label: string; text?: string[]; chips?: string[]; links?: string[] };
+export type TabView = { id: string; name: string; question: string; icon: string; entries: string[] };
+export type Part = { id: string; kind: PartKind; name: string; kindText: string; purpose: string; status?: string; in: Group[]; out: Group[]; settings: Setting[];
+  /** For a thing on an extra tab: its tab, and the steps, decisions and stages it is linked to. */
+  tab?: string; icon?: string; uses?: string[] };
 export type Node = { id: string; ref: string; kind: 'stage' | 'step'; stage?: string; end?: boolean; frame?: boolean; title: string; icon: 'queue' | 'work' | 'check' | 'end'; subtitle: string; fact: string; role: number; person?: Person; asks: boolean };
 export type Edge = { id: string; ref: string; source: string; target: string; label: string; when: string; way: 'main' | 'back' | 'skip' };
-export type Model = { nodes: Node[]; edges: Edge[]; parts: Record<string, Part>; people: { id: string; does: string[]; decides: string[] }[]; rules: { deciders: { who: string; ids: string[] }[]; checks: string[]; limits: string[]; loops: { id: string; text: string }[] } };
+export type Model = { tabs: TabView[]; nodes: Node[]; edges: Edge[]; parts: Record<string, Part>; people: { id: string; does: string[]; decides: string[] }[]; rules: { deciders: { who: string; ids: string[] }[]; checks: string[]; limits: string[]; loops: { id: string; text: string }[] } };
 
 /** The normal path: the first way from a start to the first end, taking the lines in the order they were written. */
 export function mainPath(doc: Doc): { links: Set<Link>; order: string[] } {
@@ -127,6 +131,52 @@ export function model(doc: Doc): Model {
     }
   }
 
+  // ---------- extra tabs ----------
+  // Each link is written once, on a thing of a tab, and shown from both ends.
+  function extraTabs(): TabView[] {
+    const at = new Map(order.map((id, i) => [id, i]));
+    const entries = doc.tabs.flatMap((tab, n) => tab.entries.map((e) => ({ e, tab, view: `t${n + 1}`, key: `entry ${e.id}` })));
+    for (const { e, tab, view } of entries) {
+      add(`entry ${e.id}`, { kind: 'entry', name: e.name, kindText: tab.name, purpose: e.description, tab: view, icon: tab.icon, uses: [] });
+      parts[partOf.get(`entry ${e.id}`)!].settings = e.facts.map((f) => ({ label: f.label, text: [f.text] }));
+    }
+    const target = (link: string) => partOf.get(`entry ${link}`) ?? (byId.get(link)?.kind === 'step' || byId.get(link)?.kind === 'decision' ? partOf.get(link) : undefined) ?? (doc.roles.some((r) => r.id === link) ? partOf.get(`role ${link}`) : undefined) ?? partOf.get(`stage ${link.normalize('NFC')}`);
+    const pairs = new Map<string, [string, string]>();
+    for (const { e, key } of entries)
+      for (const link of e.links) {
+        const [a, b] = [partOf.get(key)!, target(link)];
+        if (b && a !== b) pairs.set([a, b].sort().join(' '), [a, b]);
+      }
+    const heading = (p: Part) => (p.kind === 'entry' ? p.kindText : t.groups[p.kind as 'step']);
+    for (const [a, b] of pairs.values()) {
+      for (const [from, to] of [[parts[a], parts[b]], [parts[b], parts[a]]]) {
+        if (from.kind !== 'entry') continue;
+        if (to.kind === 'entry' || to.kind === 'role') put(from.out, heading(to), to.id);
+        else (put(from.in, heading(to), to.id), from.uses!.push(to.id));
+      }
+    }
+    // What a step, decision, stage or role is linked to, under the name of each tab.
+    for (const part of Object.values(parts)) {
+      if (part.kind === 'entry') continue;
+      for (const tab of doc.tabs) {
+        const linked = tab.entries.map((e) => partOf.get(`entry ${e.id}`)!).filter((id) => [...pairs.values()].some(([a, b]) => a === id && b === part.id));
+        if (linked.length) part.settings.push({ label: tab.name, links: linked });
+      }
+    }
+    // Things stand in the order the process meets them; those no step uses come last, as written.
+    const met = (id: string) => Math.min(Infinity, ...parts[id].uses!.map((u) => {
+      const box = [...partOf].find(([, part]) => part === u)![0];
+      return box.startsWith('stage ') ? Math.min(...inStage(box.slice(6)).map((i) => at.get(i.id)!)) : at.get(box)!;
+    }));
+    return doc.tabs.map((tab, n) => ({
+      id: `t${n + 1}`,
+      name: tab.name,
+      question: tab.question,
+      icon: tab.icon,
+      entries: tab.entries.map((e) => partOf.get(`entry ${e.id}`)!).map((id, i) => ({ id, i, m: met(id) })).sort((a, b) => (a.m === b.m ? a.i - b.i : a.m < b.m ? -1 : 1)).map((x) => x.id),
+    }));
+  }
+
   // ---------- the flow ----------
   const nodes: Node[] = [];
   const card = (i: Item, inside?: string): Node => ({
@@ -183,6 +233,7 @@ export function model(doc: Doc): Model {
   }
 
   const ids = (keys: string[]) => keys.map((k) => partOf.get(k)!);
+  const tabs = extraTabs();
   const people = doc.roles.map((r) => ({
     id: partOf.get(`role ${r.id}`)!,
     does: ids(order.filter((id) => byId.get(id)!.role === r.id && byId.get(id)!.kind === 'step')),
@@ -191,6 +242,7 @@ export function model(doc: Doc): Model {
   const sorted = order.map((id) => byId.get(id)!);
   const decisions = sorted.filter((i) => i.kind === 'decision');
   return {
+    tabs,
     nodes,
     edges,
     parts,

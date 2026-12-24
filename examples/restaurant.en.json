@@ -1,0 +1,286 @@
+{
+ "version": 1,
+ "lang": "en",
+ "title": "Bep Sen: from order to table",
+ "summary": "From the guest sitting down to the dish being served",
+ "roles": [
+  {
+   "id": "pv",
+   "name": "Waiter"
+  },
+  {
+   "id": "bt",
+   "name": "Head chef",
+   "about": "Runs the main kitchen counter"
+  },
+  {
+   "id": "pb",
+   "name": "Kitchen hand"
+  },
+  {
+   "id": "db",
+   "name": "Cook"
+  }
+ ],
+ "starts": [
+  {
+   "id": "ngoi",
+   "name": "A guest sits down"
+  }
+ ],
+ "steps": [
+  {
+   "id": "ghi",
+   "name": "Take the order",
+   "role": "pv",
+   "stage": "Ordering"
+  },
+  {
+   "id": "doi",
+   "name": "Ask the guest to change dishes",
+   "role": "pv",
+   "stage": "Ordering",
+   "needsPerson": true
+  },
+  {
+   "id": "in",
+   "name": "Print the kitchen ticket",
+   "stage": "Ordering",
+   "outputs": [
+    "Kitchen ticket"
+   ]
+  },
+  {
+   "id": "soche",
+   "name": "Prep",
+   "role": "pb",
+   "stage": "Prep and cooking",
+   "rules": [
+    "Check the fridge is below 5 degrees before prep",
+    "Keep raw and cooked chopping boards apart"
+   ]
+  },
+  {
+   "id": "nuong",
+   "name": "Grill the dish",
+   "role": "db",
+   "stage": "Prep and cooking",
+   "rules": [
+    "Grilled meat must reach 75 degrees at the centre"
+   ]
+  },
+  {
+   "id": "xao",
+   "name": "Cook stir-fries and soups",
+   "role": "db",
+   "stage": "Prep and cooking"
+  },
+  {
+   "id": "pha",
+   "name": "Make drinks",
+   "role": "db",
+   "stage": "Prep and cooking"
+  },
+  {
+   "id": "mang",
+   "name": "Serve the dish",
+   "role": "pv",
+   "stage": "Check and serve"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "con",
+   "name": "Are the ingredients in stock?",
+   "decider": "bt",
+   "stage": "Ordering",
+   "rules": [
+    "Check use-by dates when checking stock"
+   ],
+   "outcomes": [
+    {
+     "label": "In stock",
+     "to": "in"
+    },
+    {
+     "label": "Out of stock",
+     "to": "doi"
+    }
+   ]
+  },
+  {
+   "id": "loai",
+   "name": "What kind of dish?",
+   "stage": "Prep and cooking",
+   "outcomes": [
+    {
+     "label": "Stir-fry or soup",
+     "to": "xao"
+    },
+    {
+     "label": "Grilled",
+     "to": "nuong"
+    },
+    {
+     "label": "Drink",
+     "to": "pha"
+    }
+   ]
+  },
+  {
+   "id": "kiem",
+   "name": "Is the dish good?",
+   "decider": "bt",
+   "stage": "Check and serve",
+   "outcomes": [
+    {
+     "label": "Good",
+     "to": "mang"
+    },
+    {
+     "label": "Not good, make it again",
+     "to": "loai",
+     "loop": true,
+     "limit": 1
+    }
+   ]
+  }
+ ],
+ "ends": [
+  {
+   "id": "xong",
+   "name": "Dish served"
+  }
+ ],
+ "connections": [
+  {
+   "from": "ngoi",
+   "to": "ghi"
+  },
+  {
+   "from": "ghi",
+   "to": "con"
+  },
+  {
+   "from": "doi",
+   "to": "ghi",
+   "loop": true
+  },
+  {
+   "from": "in",
+   "to": "soche"
+  },
+  {
+   "from": "soche",
+   "to": "loai"
+  },
+  {
+   "from": "xao",
+   "to": "kiem"
+  },
+  {
+   "from": "nuong",
+   "to": "kiem"
+  },
+  {
+   "from": "pha",
+   "to": "kiem"
+  },
+  {
+   "from": "mang",
+   "to": "xong"
+  }
+ ],
+ "tabs": [
+  {
+   "id": "tram",
+   "name": "Stations",
+   "question": "What does each station do?",
+   "icon": "place",
+   "items": [
+    {
+     "id": "t-soche",
+     "name": "Prep table",
+     "links": [
+      "soche"
+     ]
+    },
+    {
+     "id": "t-nuong",
+     "name": "Grill station",
+     "links": [
+      "nuong"
+     ]
+    },
+    {
+     "id": "t-xao",
+     "name": "Wok station",
+     "links": [
+      "xao"
+     ]
+    },
+    {
+     "id": "t-pha",
+     "name": "Drinks counter",
+     "links": [
+      "pha"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tb",
+   "name": "Equipment",
+   "question": "Which equipment is used where?",
+   "icon": "tool",
+   "items": [
+    {
+     "id": "m-goi",
+     "name": "Order terminal",
+     "links": [
+      "ghi"
+     ]
+    },
+    {
+     "id": "m-in",
+     "name": "Ticket printer",
+     "links": [
+      "in"
+     ]
+    },
+    {
+     "id": "m-lo",
+     "name": "Charcoal grill",
+     "links": [
+      "t-nuong",
+      "nuong"
+     ]
+    },
+    {
+     "id": "m-bep",
+     "name": "Two-burner range",
+     "links": [
+      "t-xao",
+      "xao"
+     ]
+    },
+    {
+     "id": "m-tu",
+     "name": "Ingredient fridge",
+     "links": [
+      "t-soche",
+      "soche"
+     ]
+    },
+    {
+     "id": "m-xay",
+     "name": "Blender",
+     "links": [
+      "t-pha",
+      "pha"
+     ]
+    }
+   ]
+  }
+ ]
+}

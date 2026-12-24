@@ -200,7 +200,6 @@ dd .tags li { padding: 0 8px; background: var(--ground); border-radius: 4px; }
   .top { flex-wrap: wrap; gap: 0; padding: 0 8px; }
   h1 { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 8px 4px 0; align-self: center; }
   .search { width: 150px; margin-top: 8px; }
-  .views { order: 3; flex-basis: 100%; }
   .work.with-detail { grid-template-columns: minmax(0, 1fr); }
   aside { position: fixed; inset: 0; z-index: 30; display: none; border: 0; }
   .work.with-detail aside { display: flex; }
@@ -221,3 +220,43 @@ dd .tags li { padding: 0 8px; background: var(--ground); border-radius: 4px; }
   * { transition: none !important; }
 }
 
+
+/* ---------- extra tabs ---------- */
+.tabbar { display: flex; flex: 1; min-width: 0; align-items: stretch; }
+.views a { flex: none; }
+.views a b { display: flex; align-items: center; gap: 6px; }
+.views a.half > * { visibility: hidden; }
+.slide { flex: none; width: 32px; font-size: 24px; line-height: 1; text-align: center; border: 0; }
+.slide:not([hidden]) { display: block; }
+.slide:not(:disabled) { background: #eef1f7; font-weight: 700; }
+.slide:disabled { opacity: 0.25; cursor: default; }
+/* With tabs of its own, the title and search share a row and the tabs have the next one to themselves. */
+.top.many { flex-wrap: wrap; row-gap: 0; }
+.top.many h1 { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-top: 4px; }
+.top.many .search { margin-top: 8px; }
+.top.many .tabbar { order: 3; flex-basis: 100%; }
+.things { max-width: 1180px; }
+.things .panel p { margin: 6px 0 0; }
+.things .person { align-items: flex-start; }
+.things .person .icon { margin-top: 4px; }
+.things h4 { margin: 12px 0 6px; font-size: 13px; }
+.facts { margin: 10px 0 0; }
+.facts div { display: flex; gap: 8px; justify-content: space-between; padding: 3px 0; border-top: 1px solid var(--rule); }
+.facts dt { color: var(--soft); }
+.facts dd { margin: 0; text-align: right; }
+.show-flow { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 5px 12px; border: 1px solid var(--ink); border-radius: 6px; font-weight: 600; }
+.box.faded { opacity: 0.35; }
+.marked { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 6; display: flex; align-items: center; gap: 10px; max-width: 520px; margin: 0 auto; padding: 8px 12px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; }
+.marked .what { flex: 1; min-width: 0; }
+.marked .what b, .marked .what span { display: block; overflow-wrap: anywhere; }
+.marked .what span { color: var(--soft); font-size: 12px; }
+@media (max-width: 480px) {
+  .views a span { max-width: 132px; }
+  .slide { width: 28px; }
+}
+@media (max-width: 760px) {
+  .tabbar { order: 3; flex-basis: 100%; }
+  /* The question wraps, so that two or more tabs fit a phone. */
+  .views a { max-width: min(220px, 100%); padding-inline: 8px; white-space: normal; }
+  .views a b { white-space: nowrap; }
+}

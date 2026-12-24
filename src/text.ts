@@ -67,6 +67,15 @@ const vi = {
   timeLimits: 'Thời hạn',
   loopLimits: 'Giới hạn quay lại',
   empty: 'Trang này chưa có dữ liệu quy trình.',
+  groups: { step: 'Bước', decision: 'Quyết định', stage: 'Giai đoạn', role: 'Người', start: 'Điểm bắt đầu', end: 'Điểm kết thúc' },
+  usedIn: 'Dùng ở',
+  linkedTo: 'Liên kết với',
+  notUsed: 'Không gắn với bước nào.',
+  noOther: 'Không gắn với gì khác.',
+  showInFlow: 'Xem trong quy trình',
+  places: (n: number) => `${n} chỗ trong quy trình`,
+  moreLeft: 'Các mục bên trái',
+  moreRight: 'Các mục bên phải',
 };
 
 const en: typeof vi = {
@@ -137,6 +146,15 @@ const en: typeof vi = {
   timeLimits: 'Time limits',
   loopLimits: 'Loop limits',
   empty: 'This page holds no process yet.',
+  groups: { step: 'Steps', decision: 'Decisions', stage: 'Stages', role: 'People', start: 'Starts', end: 'Ends' },
+  usedIn: 'Used in',
+  linkedTo: 'Linked to',
+  notUsed: 'No step is linked to it.',
+  noOther: 'Nothing else is linked to it.',
+  showInFlow: 'Show in the flow',
+  places: (n) => `${n} ${n === 1 ? 'place' : 'places'} in the flow`,
+  moreLeft: 'Tabs to the left',
+  moreRight: 'Tabs to the right',
 };
 
 export let t = vi;

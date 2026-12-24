@@ -3,7 +3,7 @@ import { Background, Controls, EdgeLabelRenderer, Handle, Position, ReactFlow, R
 import '@xyflow/react/dist/style.css';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { badge, type PlacedEdge, type PlacedNode, type Placed, type Point } from './layout.ts';
-import { accent, embed, Icon, open } from './shared.tsx';
+import { accent, embed, Icon, open, parts } from './shared.tsx';
 import { t } from './text.ts';
 
 /** A solid mark where a person must act, an outline where a person may be asked. */
@@ -15,9 +15,9 @@ export const PersonMark = ({ person }: { person: 'waits' | 'approve' | 'ask' }) 
 
 const rows = (list: string[]) => list.map((r, i) => <span key={i}>{r}</span>);
 
-type BoxNode = FlowNode<{ node: PlacedNode; selected: boolean }, 'box'>;
+type BoxNode = FlowNode<{ node: PlacedNode; selected: boolean; faded: boolean }, 'box'>;
 
-const BoxView = memo(({ data: { node, selected } }: NodeProps<BoxNode>) => {
+const BoxView = memo(({ data: { node, selected, faded } }: NodeProps<BoxNode>) => {
   const strong = node.person === 'waits' || node.person === 'approve';
   const pill = badge(node.person) && (
     <span className="pill">
@@ -27,7 +27,7 @@ const BoxView = memo(({ data: { node, selected } }: NodeProps<BoxNode>) => {
   );
   const small = node.kind === 'step';
   return (
-    <div className={['box', node.kind, node.big && 'big', strong && 'human', selected && 'selected'].filter(Boolean).join(' ')}>
+    <div className={['box', node.kind, node.big && 'big', strong && 'human', selected && 'selected', faded && 'faded'].filter(Boolean).join(' ')}>
       <Handle type="target" position={Position.Top} />
       <button type="button" className="head" data-id={node.id} aria-pressed={selected} style={node.big ? { height: node.head } : undefined}>
         <span className="line">
@@ -162,8 +162,12 @@ function Inner({ placed, selected }: { placed: Placed; selected?: string }) {
   const absolute = (n: PlacedNode) => ({ x: n.x, y: n.y });
   // Top to bottom, a stage before its steps, so that Tab walks the flow.
   const inOrder = useMemo(() => [...sized].sort((a, b) => a.y - b.y || a.x - b.x), [placed]);
+  // A thing of an extra tab has no box of its own: the boxes that use it are marked and the others step back.
+  const uses = useMemo(() => new Set(selected ? (parts[selected]?.uses ?? []) : []), [selected]);
+  const lit = (n: PlacedNode) => uses.has(n.ref) || (!!n.stage && uses.has(sized.find((s) => s.id === n.stage)?.ref ?? ''));
+  const holds = (n: PlacedNode) => !!n.frame && sized.some((s) => s.stage === n.id && lit(s));
   const nodes = useMemo<BoxNode[]>(
-    () => inOrder.map((n) => ({ id: n.id, position: { x: n.x, y: n.y }, zIndex: n.big ? 0 : 6, width: n.width, height: n.height, type: 'box', data: { node: n, selected: n.ref === selected } })),
+    () => inOrder.map((n) => ({ id: n.id, position: { x: n.x, y: n.y }, zIndex: n.big ? 0 : 6, width: n.width, height: n.height, type: 'box', data: { node: n, selected: n.ref === selected || uses.has(n.ref), faded: uses.size > 0 && !lit(n) && !holds(n) } })),
     [placed, selected],
   );
   const edges = useMemo<LineEdge[]>(
@@ -171,7 +175,7 @@ function Inner({ placed, selected }: { placed: Placed; selected?: string }) {
       placed.edges.map((e) => {
         const mine = hover !== undefined && (e.source === hover || e.target === hover);
         const chosen = selected !== undefined && e.ref === selected;
-        const state = chosen || mine ? 'strong' : hover !== undefined ? 'faded' : '';
+        const state = chosen || mine ? 'strong' : hover !== undefined || uses.size ? 'faded' : '';
         // Later entries are painted on top: the normal path and the strong lines cover the others.
         return { id: e.id, type: 'line', source: e.source, target: e.target, zIndex: 2 + (state === 'strong' ? 2 : e.way === 'main' ? 1 : 0), data: { line: e, cls: `${e.way} ${state}` } };
       }),
@@ -200,6 +204,13 @@ function Inner({ placed, selected }: { placed: Placed; selected?: string }) {
   useEffect(() => {
     if (embed || !ready || !selected) return;
     const timer = setTimeout(() => {
+      const users = sized.filter((n) => uses.has(n.ref));
+      if (users.length) {
+        // The top of the canvas is left free: the bar that names what is marked stands there.
+        const clear = (n: PlacedNode) => visible(n) && n.y * flow.getZoom() + flow.getViewport().y > 80;
+        if (el.current && el.current.clientWidth > 0 && !users.every(clear)) flow.fitView({ nodes: users.map((n) => ({ id: n.id })), maxZoom: Math.max(flow.getZoom(), 0.5), padding: { top: '96px', bottom: '32px', x: '24px' }, duration: 250 });
+        return;
+      }
       const node = picked();
       if (node && el.current && el.current.clientWidth > 0 && !visible(node)) centre(node);
     }, 60);

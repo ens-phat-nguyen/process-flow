@@ -1,0 +1,58 @@
+{
+ "version":1,"lang":"vi",
+ "title":"Bếp Sen: từ gọi món đến ra bàn",
+ "summary":"Từ lúc khách ngồi vào bàn đến lúc món được mang ra",
+ "roles":[
+  {"id":"pv","name":"Phục vụ"},
+  {"id":"bt","name":"Bếp trưởng","about":"Phụ trách quầy bếp chính"},
+  {"id":"pb","name":"Phụ bếp"},
+  {"id":"db","name":"Đầu bếp"}
+ ],
+ "starts":[{"id":"ngoi","name":"Khách ngồi vào bàn"}],
+ "steps":[
+  {"id":"ghi","name":"Ghi món","role":"pv","stage":"Gọi món"},
+  {"id":"doi","name":"Báo khách đổi món","role":"pv","stage":"Gọi món","needsPerson":true},
+  {"id":"in","name":"In phiếu bếp","stage":"Gọi món","outputs":["Phiếu bếp"]},
+  {"id":"soche","name":"Sơ chế","role":"pb","stage":"Sơ chế và nấu","rules":["Kiểm nhiệt độ tủ mát dưới 5 độ trước khi sơ chế","Thớt sống và thớt chín để riêng"]},
+  {"id":"nuong","name":"Nấu món nướng","role":"db","stage":"Sơ chế và nấu","rules":["Thịt nướng phải đạt 75 độ ở tâm"]},
+  {"id":"xao","name":"Nấu món xào, canh","role":"db","stage":"Sơ chế và nấu"},
+  {"id":"pha","name":"Pha đồ uống","role":"db","stage":"Sơ chế và nấu"},
+  {"id":"mang","name":"Mang món ra bàn","role":"pv","stage":"Kiểm và mang ra"}
+ ],
+ "decisions":[
+  {"id":"con","name":"Còn nguyên liệu không?","decider":"bt","stage":"Gọi món","rules":["Kiểm hạn dùng nguyên liệu khi kiểm tra còn hàng"],"outcomes":[
+    {"label":"Còn","to":"in"},{"label":"Hết","to":"doi"}]},
+  {"id":"loai","name":"Món thuộc loại nào?","stage":"Sơ chế và nấu","outcomes":[
+    {"label":"Món xào, canh","to":"xao"},{"label":"Món nướng","to":"nuong"},{"label":"Đồ uống","to":"pha"}]},
+  {"id":"kiem","name":"Món đạt không?","decider":"bt","stage":"Kiểm và mang ra","outcomes":[
+    {"label":"Đạt","to":"mang"},{"label":"Không đạt, làm lại","to":"loai","loop":true,"limit":1}]}
+ ],
+ "ends":[{"id":"xong","name":"Món đã ra bàn"}],
+ "connections":[
+  {"from":"ngoi","to":"ghi"},
+  {"from":"ghi","to":"con"},
+  {"from":"doi","to":"ghi","loop":true},
+  {"from":"in","to":"soche"},
+  {"from":"soche","to":"loai"},
+  {"from":"xao","to":"kiem"},
+  {"from":"nuong","to":"kiem"},
+  {"from":"pha","to":"kiem"},
+  {"from":"mang","to":"xong"}
+ ],
+ "tabs":[
+  {"id":"tram","name":"Trạm","question":"Trạm nào làm việc gì?","icon":"place","items":[
+    {"id":"t-soche","name":"Bàn sơ chế","links":["soche"]},
+    {"id":"t-nuong","name":"Trạm nướng","links":["nuong"]},
+    {"id":"t-xao","name":"Trạm xào","links":["xao"]},
+    {"id":"t-pha","name":"Quầy pha chế","links":["pha"]}
+  ]},
+  {"id":"tb","name":"Thiết bị","question":"Thiết bị nào dùng ở đâu?","icon":"tool","items":[
+    {"id":"m-goi","name":"Máy gọi món","links":["ghi"]},
+    {"id":"m-in","name":"Máy in phiếu bếp","links":["in"]},
+    {"id":"m-lo","name":"Lò nướng than","links":["t-nuong","nuong"]},
+    {"id":"m-bep","name":"Bếp công nghiệp 2 họng","links":["t-xao","xao"]},
+    {"id":"m-tu","name":"Tủ mát nguyên liệu","links":["t-soche","soche"]},
+    {"id":"m-xay","name":"Máy xay sinh tố","links":["t-pha","pha"]}
+  ]}
+ ]
+}

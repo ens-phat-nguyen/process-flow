@@ -12,7 +12,7 @@ const END = '</' + 'script>';
 const ID = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const PLACEHOLDERS = ['chưa rõ', 'không rõ', 'chưa biết', 'không biết', 'unknown', 'not known', 'n/a', 'tbd', 'todo', '?', '...', '…'];
 const KEYS = {
-  top: ['version', 'lang', 'title', 'summary', 'roles', 'stages', 'starts', 'steps', 'decisions', 'ends', 'connections'],
+  top: ['version', 'lang', 'title', 'summary', 'roles', 'stages', 'starts', 'steps', 'decisions', 'ends', 'connections', 'tabs'],
   roles: ['id', 'name', 'about'],
   stages: ['name', 'about', 'lead'],
   starts: ['id', 'name', 'description'],
@@ -21,7 +21,12 @@ const KEYS = {
   ends: ['id', 'name', 'description'],
   outcomes: ['label', 'to', 'when', 'loop', 'limit'],
   connections: ['from', 'to', 'label', 'when', 'loop', 'limit'],
+  tabs: ['id', 'name', 'question', 'icon', 'items'],
+  things: ['id', 'name', 'description', 'facts', 'links'],
+  facts: ['label', 'text'],
 };
+const ICONS = ['box', 'tool', 'book', 'bolt', 'bot', 'place', 'shield', 'money', 'warning', 'folder', 'list', 'truck'];
+const BUILT_IN = ['flow', 'people', 'rules', 'rules and decisions', 'quy trình', 'con người', 'quy tắc', 'quy tắc và quyết định'];
 const LISTS = ['inputs', 'outputs', 'tools', 'rules'];
 const ITEMS = ['starts', 'steps', 'decisions', 'ends'];
 
@@ -264,8 +269,70 @@ export function check(data) {
   const stuck = all.find((i) => reached.has(i.id) && !finishes.has(i.id));
   if (ends.length && stuck && !problems.length) add(stuck.path, `from ${stuck.label} no end can be reached. Add a way out of this circle.`);
 
+  // Extra tabs: things of one kind, each linked to the flow, to a person or to a thing of another tab.
+  const things = new Map();
+  const tabs = list(data, 'tabs', '');
+  if (tabs.length > 4) add('tabs', `there are ${tabs.length} tabs; at most 4. Keep the ones that matter most and write the rest as text in the steps.`);
+  const tabIds = new Set();
+  for (const [tab, path] of tabs) {
+    keys(tab, 'tabs', path);
+    const id = typeof tab.id === 'string' ? tab.id : '';
+    if (!ID.test(id)) add(`${path}.id`, 'must be letters without accents, digits, - or _, starting with a letter.');
+    else if (tabIds.has(id)) add(`${path}.id`, `"${id}" is used twice. Give each tab its own id.`);
+    tabIds.add(id);
+    const name = text(tab, 'name', path, true);
+    const question = text(tab, 'question', path, true);
+    if (Array.from(name).length > 30) add(`${path}.name`, 'is too long for a tab: 30 characters at most.');
+    if (Array.from(question).length > 60) add(`${path}.question`, 'is too long: 60 characters at most.');
+    if (BUILT_IN.includes(name.normalize('NFC').toLowerCase())) add(`${path}.name`, `the page already has the tab "${name}". Remove this one.`);
+    if (tab.icon !== undefined && !ICONS.includes(tab.icon)) add(`${path}.icon`, `must be one of: ${ICONS.join(', ')}.`);
+    if (tab.items === undefined || (Array.isArray(tab.items) && !tab.items.length)) add(`${path}.items`, 'this tab has no items. Add them, or remove the tab.');
+    for (const [x, p] of list(tab, 'items', `${path}.`)) {
+      keys(x, 'things', p);
+      const xid = typeof x.id === 'string' ? x.id : '';
+      const label = text(x, 'name', p, true);
+      const thing = { id: xid, path: p, tab: path, label: `"${label || xid}"`, links: [], written: false };
+      if (!ID.test(xid)) add(`${p}.id`, 'must be letters without accents, digits, - or _, starting with a letter.');
+      else if (things.has(xid) || items.has(xid) || roles.has(xid)) add(`${p}.id`, `"${xid}" is already the id of a role, a box or another item. Give each its own id.`);
+      else things.set(xid, thing);
+      text(x, 'description', p, false);
+      if (x.facts !== undefined && !Array.isArray(x.facts)) add(`${p}.facts`, 'must be a list like [{"label": "...", "text": "..."}].');
+      else
+        for (const [f, q] of list(x, 'facts', `${p}.`)) {
+          keys(f, 'facts', q);
+          text(f, 'label', q, true);
+          text(f, 'text', q, true);
+        }
+      if (x.links === undefined) continue;
+      thing.written = !Array.isArray(x.links) || x.links.length > 0;
+      if (!Array.isArray(x.links)) add(`${p}.links`, 'must be a list of ids, for example ["step-id"].');
+      else
+        x.links.forEach((v, i) => {
+          if (typeof v !== 'string') add(`${p}.links[${i}]`, 'must be a text in quotes: an id, or the words of a stage.');
+          else thing.links.push([v.trim(), `${p}.links[${i}]`]);
+        });
+    }
+  }
+  const stageWords = new Set([...stages].map((s) => s.normalize('NFC')));
+  const linked = new Set();
+  for (const thing of things.values()) {
+    for (const [to, p] of thing.links) {
+      const other = things.get(to);
+      const box = items.get(to);
+      if (other) {
+        if (other.tab === thing.tab) add(p, `${thing.label} and ${other.label} are on the same tab. Link to steps, decisions, stages, roles or items of other tabs.`);
+        else linked.add(to);
+      } else if (box && roles.has(to)) add(p, `"${to}" is both the id of a role and of a box. Rename one of them.`);
+      else if (box) {
+        if (box.kind === 'starts' || box.kind === 'ends') add(p, `${box.label} is a start or an end. Link to a step, decision, stage, role or an item of another tab.`);
+      } else if (!roles.has(to) && !stageWords.has(to.normalize('NFC'))) add(p, `there is nothing called "${to}". Use the id of a step, decision, role or item of another tab, or the exact words of a stage.`);
+    }
+  }
+  for (const thing of things.values())
+    if (!thing.written && !linked.has(thing.id)) add(thing.path, `${thing.label} is linked to nothing. Add to its "links" the id of the step where it is used, or remove it.`);
+
   // The page must never show an internal code.
-  const codes = [...items.keys(), ...roles].filter((id) => id.length >= 3 && /[0-9_-]/.test(id));
+  const codes = [...items.keys(), ...roles, ...things.keys()].filter((id) => id.length >= 3 && /[0-9_-]/.test(id));
   for (const [path, value] of visible)
     for (const id of codes)
       if (new RegExp(`(^|[^A-Za-z0-9_-])${id}($|[^A-Za-z0-9_-])`).test(value)) add(path, `shows the internal code "${id}". Write the name of the step or person instead.`);
