@@ -42,3 +42,9 @@ No case was run again.
 
 In this run no case needed the follow-up. In an earlier trial `leave` asked three questions before drawing, as the skill
 tells it to, so expect the number of turns to differ between runs.
+
+**Purchase again, three more runs the same day**
+
+From a clean copy of the repository: `npm run eval -- --case purchase --runs 3`. Two of the three runs added the same
+unasked tab of papers as a grid; the third passed 20/20. The second AI found no faults in any of them. So this is not
+a one-time slip: three of four runs did it.
