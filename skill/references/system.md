@@ -15,11 +15,11 @@ One page is **one request, event or job**, from what starts it to every ending. 
 ## From code
 
 - Find where the thing comes in and follow that one path through to every way it can end. Read what it calls; do not read the whole project.
-- Draw what happens with the settings as they come. Look up the default of any setting, option or feature flag that guards a part. If it is off by default, leave the part out, or say in the step that it happens only when turned on, and tell the person.
-- Follow the last step to its real end, including when the message, email or save fails. Draw a retry only where the code tries that one again, with the code's limit. A failure that is only logged is an ending where nobody is told.
+- Draw what happens with the settings as they come. Look up the default of any setting, option or feature flag that guards a part, also inside a job that runs later or on a schedule: that is often where it is switched off. If it is off by default, leave the part out, or say in the step that it happens only when turned on, and tell the person.
+- Follow the last step to its real end, including when the message, email or save fails. Draw a retry only where the code tries that one again, with the code's limit: an error caught and only logged on the way never reaches the retry. A failure that is only logged is an ending where nobody is told.
 - Keep what a reader wants to know: usually **8 to 20 steps**. Do not draw it function by function: logging, mapping and helpers are not steps.
 - Never write passwords, keys, tokens, connection strings or internal addresses into the data.
-- Where the code does not show something (what another service does, a setting that is not there, what happens after a queue), leave it out and **tell the person** what you could not see. Do not guess.
+- Where the code does not show something (what another service does, a setting that is not there, what happens after a queue), or you did not open the code of a part, leave it out and **tell the person** what you could not see. Do not guess.
 - Say in `summary` that the page is an overview made from the code, not a complete reference.
 
 ## What does not fit
