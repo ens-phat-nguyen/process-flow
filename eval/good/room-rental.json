@@ -1,0 +1,29 @@
+{
+ "version":1,"lang":"vi","title":"Cho thuê phòng trọ",
+ "summary":"Từ lúc có người đến hỏi thuê đến lúc giao chìa khoá",
+ "roles":[{"id":"chu","name":"Chủ nhà"},{"id":"thue","name":"Người thuê"}],
+ "starts":[{"id":"hoi","name":"Có người đến hỏi thuê"}],
+ "steps":[
+  {"id":"xem","name":"Dẫn đi xem phòng","role":"chu","stage":"Xem phòng, đặt cọc"},
+  {"id":"coc","name":"Đặt cọc","role":"thue","stage":"Xem phòng, đặt cọc","inputs":["Một tháng tiền phòng"],"needsPerson":true},
+  {"id":"giaycoc","name":"Viết giấy nhận cọc","role":"chu","stage":"Xem phòng, đặt cọc","outputs":["Giấy nhận cọc (1 bản, người thuê giữ)"]},
+  {"id":"ky","name":"Ký hợp đồng thuê","role":["chu","thue"],"stage":"Hợp đồng, tạm trú","inputs":["Giấy nhận cọc"],"outputs":["Hợp đồng thuê (2 bản)"],"rules":["Chủ nhà thu lại giấy nhận cọc khi ký hợp đồng"],"needsPerson":true},
+  {"id":"cc","name":"Đưa bản sao căn cước","role":"thue","stage":"Hợp đồng, tạm trú","outputs":["Bản sao căn cước"],"needsPerson":true},
+  {"id":"tamtru","name":"Điền và nộp tờ khai tạm trú","role":"chu","stage":"Hợp đồng, tạm trú","description":"Chủ nhà điền tờ khai tạm trú rồi nộp ở công an phường.","outputs":["Tờ khai tạm trú (bản chính nộp công an)","Bản chụp tờ khai"],"tools":["Công an phường"]},
+  {"id":"bbbg","name":"Xem lại phòng, ký biên bản","role":["chu","thue"],"stage":"Bàn giao phòng","description":"Hai bên cùng xem lại phòng, ghi chỉ số điện nước và đồ đạc vào biên bản bàn giao phòng rồi cùng ký.","inputs":["Chỉ số điện nước","Đồ đạc trong phòng"],"outputs":["Biên bản bàn giao phòng (2 bản)"],"needsPerson":true},
+  {"id":"khoa","name":"Giao chìa khoá","role":"chu","stage":"Bàn giao phòng","inputs":["Chìa khoá"]}
+ ],
+ "decisions":[{"id":"thuekhong","name":"Có thuê không?","decider":"thue","stage":"Xem phòng, đặt cọc","outcomes":[{"label":"Thuê","to":"coc"},{"label":"Không thuê","to":"khong"}]}],
+ "ends":[{"id":"xong","name":"Đã giao phòng"},{"id":"khong","name":"Không thuê"}],
+ "connections":[
+  {"from":"hoi","to":"xem"},{"from":"xem","to":"thuekhong"},{"from":"coc","to":"giaycoc"},{"from":"giaycoc","to":"ky"},
+  {"from":"ky","to":"cc"},{"from":"cc","to":"tamtru"},{"from":"tamtru","to":"bbbg"},{"from":"bbbg","to":"khoa"},{"from":"khoa","to":"xong"}
+ ],
+ "tabs":[{"id":"giayto","name":"Giấy tờ","question":"Mấy bản, ai giữ, giữ đến khi nào?","icon":"folder","items":[
+  {"id":"g_coc","name":"Giấy nhận cọc","facts":[{"label":"Số bản","text":"1 bản"},{"label":"Ai giữ","text":"Người thuê"},{"label":"Giữ đến khi","text":"Ký hợp đồng, chủ nhà thu lại"}],"links":["giaycoc","ky"]},
+  {"id":"g_hd","name":"Hợp đồng thuê","facts":[{"label":"Số bản","text":"2 bản"},{"label":"Ai giữ","text":"Mỗi bên 1 bản"},{"label":"Giữ đến khi","text":"Trả phòng"}],"links":["ky"]},
+  {"id":"g_cc","name":"Bản sao căn cước","facts":[{"label":"Ai giữ","text":"Chủ nhà"},{"label":"Nơi cất","text":"Ngăn tủ có khoá"},{"label":"Giữ đến khi","text":"Người thuê dọn đi thì huỷ"}],"links":["cc"]},
+  {"id":"g_tt","name":"Tờ khai tạm trú","facts":[{"label":"Bản chính","text":"Nộp cho công an phường"},{"label":"Chủ nhà giữ","text":"1 bản chụp"},{"label":"Thời gian giữ","text":"1 năm"}],"links":["tamtru"]},
+  {"id":"g_bb","name":"Biên bản bàn giao phòng","facts":[{"label":"Số bản","text":"2 bản"},{"label":"Ai giữ","text":"Mỗi bên 1 bản"},{"label":"Dùng để","text":"Đối chiếu lúc trả phòng"}],"links":["bbbg"]}
+ ]}]
+}

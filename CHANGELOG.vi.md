@@ -1,5 +1,9 @@
 # Có gì thay đổi
 
+## 1.3.2 (2026-12-28)
+
+- Quy trình thường ngày nay ít bị thêm một mục riêng cho đơn từ, hoá đơn và các giấy tờ khác khi không ai yêu cầu.
+
 ## 1.3.1 (2026-12-28)
 
 - Bản vẽ việc phần mềm làm nay cho thấy chuyện gì xảy ra khi bước cuối bị lỗi, và cho biết đây là bản tổng quan, không phải tài liệu tham chiếu đầy đủ.

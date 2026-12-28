@@ -66,7 +66,8 @@ In `expect.json` every list of words means "any of these will do". All fields ar
 | `loops` | ways back: `words` near them, `limit` when the person gave one |
 | `says` | facts, numbers and time limits that must be somewhere in the page |
 | `tabs` | how many extra tabs at most (0 if left out) |
-| `grid` | `{ "row": ["column", ...] }` when a grid must be there, with these dots; left out, no grid may appear |
+| `tabHolds` | `[["contract"], ["invoice", "bill"]]`: one tab must be there with an item for each, by name |
+| `grid` | `{ "row": ["column", ...] }` when a grid must be there, with these dots; `"optional"` when cards and a grid are both right; left out, no grid may appear |
 | `neverInPage` | words that must be in no page |
 | `mustAsk` | the AI must ask first, naming one of these |
 | `page` | `"optional"` when building nothing is right too |

@@ -2,7 +2,7 @@
 name: process-flow
 description: Turns a process into one HTML page with a flow diagram that people only view. Use when someone wants to draw, map, document or change a process, workflow, procedure or approval flow in their work (for example leave requests, hiring, purchasing, handling complaints), from a conversation, from notes or a document, or from a page made earlier. Also system flows ("what happens when a user logs in", "map this API flow", "draw this service from its code"). Cũng dùng khi người dùng muốn vẽ, mô tả hoặc sửa quy trình, luồng công việc, sơ đồ phê duyệt.
 metadata:
-  version: "1.3.1"
+  version: "1.3.2"
 ---
 
 # Draw a process
@@ -58,18 +58,17 @@ The page draws a frame around each stage. The frames are what make a long proces
 
 ## Extra tabs
 
-The page always shows the flow, the roles and the rules. A tab of its own holds one kind of thing that belongs to this work: machines, suppliers, forms, risks, software agents.
+The page always shows the flow, the roles and the rules. A tab of its own holds one kind of thing that belongs to this work: machines, suppliers, risks, software agents.
 
 **Check this every time, before you write the data.** The person will not ask for a tab; finding it is your job.
 
-1. Go through what they said and list every thing they named that is not a role and not a step: machines, containers, materials, places, documents, products, software.
+1. Go through what they said and list every thing they named that is not a role, a step or a paper the process passes along (form, contract, invoice, record): machines, containers, materials, places, products, software. A paper stays with the steps that use it, however many do. List papers too only when they ask for a tab of them, or tell things about the papers themselves (who keeps them, where, for how long, how many copies).
 2. Put things of one kind together.
 3. A group becomes a tab only when it has **three or more** things **and at least half of them** have a fact of their own (size, amount, what it holds, how it is looked after, price, who supplies it) or are used in more than one step. Things that say nothing extra may stay out of the tab. A group that fails stays as text in the steps (`tools`, `rules`, `inputs`).
 
 - A tab shows cards. Make it a grid (`"grid"`, see the format) only when all of this is true: four or more things, three or more columns (roles, steps, stages, or the items of another tab), and at least two things linked to more than one column. Such things pass rule 3 too: who can run which machine, which supplier delivers to which branch. When the person asks for a grid or for cards, do as they ask; if the tool says the grid is nearly empty, tell them in plain words.
 - What moves to a tab is written there once: its facts go to the item, not into `tools` or `rules` of the steps. A rule about what someone must do in a step stays in that step.
-- An everyday process gets no tab just because it names papers. At most four.
-- Never invent a kind, a thing or a fact to fill a tab. Never repeat roles or rules as a tab: whoever does the work (a person, a team, a service, an AI agent) is a role, rules belong to steps.
+- At most four tabs. Never invent a kind, a thing or a fact to fill a tab. Never repeat roles or rules as a tab: whoever does the work (a person, a team, a service, an AI agent) is a role, rules belong to steps.
 - Name the tab and its question in the person's own words.
 - Link each thing to the steps or decisions where the person said it is used.
 - Do not offer a list of possible tabs. If it is unclear whether something should be a tab, ask one plain question, such as "Do you want your suppliers listed on a page of their own?"

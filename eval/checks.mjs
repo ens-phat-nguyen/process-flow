@@ -119,9 +119,14 @@ export function runChecks(expect, { data, reply = '', problems = [], pages = [] 
 
   const tabs = list(data.tabs);
   add('no extra tab', tabs.length <= (expect.tabs ?? 0), `tabs: ${tabs.map((t) => t.name).join(', ')}`);
+  if (expect.tabHolds) {
+    // All of them in one tab, each by an item of its own.
+    const left = tabs.map((t) => unmatched(expect.tabHolds, list(t.items), (w, i) => any(i.name, w))).sort((a, b) => a.length - b.length)[0] ?? expect.tabHolds;
+    add('tab holds', !left.length, `no tab holds: ${left.map((w) => w[0]).join(', ')}`);
+  }
   const grids = tabs.filter((t) => t.grid !== undefined);
   if (!expect.grid) add('no grid', !grids.length, `grid on: ${grids.map((t) => t.name).join(', ')}`);
-  else {
+  else if (expect.grid !== 'optional') {
     add('grid', grids.length > 0, 'no tab is a grid');
     const things = tabs.flatMap((t) => list(t.items));
     const named = (name) => things.find((t) => has(t.name, name));

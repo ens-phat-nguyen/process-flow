@@ -1,0 +1,10 @@
+{
+  "about": "Renting out a room. The person tells who keeps each paper, where, how long and in how many copies: a tab of papers is right, as cards or as a grid.",
+  "roles": [["chủ nhà", "chủ trọ", "chủ phòng"], ["người thuê", "khách thuê"]],
+  "decisions": [{ "what": "rent it or not", "words": ["thuê"], "by": [["người thuê", "khách thuê"]], "ways": 2 }],
+  "ends": 2,
+  "says": [["2 bản", "hai bản"], ["1 năm", "một năm"], ["ngăn tủ"], ["huỷ", "hủy"], ["công an"]],
+  "tabs": 1,
+  "tabHolds": [["nhận cọc", "đặt cọc", "phiếu cọc", "giấy cọc"], ["hợp đồng"], ["căn cước"], ["tạm trú"], ["bàn giao"]],
+  "grid": "optional"
+}

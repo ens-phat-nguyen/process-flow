@@ -1,5 +1,9 @@
 # What changed
 
+## 1.3.2 (2026-12-28)
+
+- An everyday process is less likely to get a page of its forms, invoices and other papers when nobody asked for one.
+
 ## 1.3.1 (2026-12-28)
 
 - Drawings of what software does now show what happens when the last step fails, and say that they are an overview, not a complete reference.

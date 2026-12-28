@@ -1,5 +1,48 @@
 # Results
 
+## 2026-12-28, skill 1.3.2
+
+**What changed.** The skill now says that the papers a process passes along (forms, contracts, invoices, records) stay
+with the steps that use them, also when several steps do. They get a tab only when the person asks for one, or tells
+things about the papers themselves. A new case, `room-rental`, is the other side: the person says who keeps each of five
+papers, where, how long and in how many copies, so a tab of papers is right there, as cards or as a grid.
+
+Same model and effort as below: `purchase` five times, `cafe-orders` and `room-rental` three times, every other case
+once, three runs at a time. One wording was tried.
+
+| case | skill | run | script checks | second AI | turns | page after (s) | tokens read | tokens written | tool problems |
+|---|---|---|---|---|---|---|---|---|---|
+| cafe-orders | present | 1 | 20/20 pass | no faults | 1 | 26.1 | 83.2k | 4.4k | 0 |
+| cafe-orders | present | 2 | 20/20 pass | no faults | 1 | 26.1 | 83k | 4.2k | 0 |
+| cafe-orders | present | 3 | 20/20 pass | no faults | 1 | 24.7 | 82.9k | 4.2k | 0 |
+| class-morning | present | 1 | 13/13 pass | leftOut 1 | 1 | 20.1 | 83.9k | 3k | 0 |
+| code-reminder | present | 1 | 11/11 pass | no faults | 1 | 23.5 | 85.2k | 3.5k | 0 |
+| hiring | present | 1 | 19/19 pass | no faults | 1 | 21.3 | 82.5k | 3.6k | 0 |
+| leave | present | 1 | 12/12 pass | no faults | 2 | 22.3 | 100.9k | 2.7k | 0 |
+| lost-property | present | 1 | 14/14 pass | wrongOrder 1 | 1 | 20.2 | 81k | 2.9k | 0 |
+| owl | present | 1 | 22/22 pass | no faults | 1 | 33.2 | 84.3k | 5.4k | 0 |
+| purchase | present | 1 | 20/20 pass | no faults | 1 | 29.2 | 87.3k | 5.5k | 0 |
+| purchase | present | 2 | 20/20 pass | no faults | 1 | 30.3 | 87.1k | 5.1k | 0 |
+| purchase | present | 3 | 20/20 pass | no faults | 1 | 31.5 | 87.2k | 5.7k | 0 |
+| purchase | present | 4 | 20/20 pass | no faults | 1 | 29.8 | 86.9k | 5.2k | 0 |
+| purchase | present | 5 | 20/20 pass | no faults | 1 | 27.4 | 86.5k | 4.7k | 0 |
+| room-rental | present | 1 | 12/12 pass | no faults | 1 | 25.7 | 82.4k | 3.9k | 0 |
+| room-rental | present | 2 | 12/12 pass | no faults | 1 | 30 | 83k | 4.7k | 0 |
+| room-rental | present | 3 | 12/12 pass | no faults | 1 | 28.7 | 83.5k | 4.7k | 0 |
+
+- `purchase`: none of the five runs added a tab. With 1.3.1, three of four did.
+- `room-rental`: all three runs made the tab of papers: one as cards, one as a grid by steps, one as a grid by roles.
+
+**What the second AI reported**
+
+- `class-morning`: the class list is not in the page, because the AI stopped to ask first. That is the right behaviour.
+- `lost-property`: after a wrong description the diagram ends, though the item is still in the cupboard. The person's
+  words do not say what follows.
+
+**Runs that did not finish.** A first try at `purchase` five times ran into the usage limit of the account, and all five
+runs were run again (the table above). Of the cut-off runs, one passed 20/20 with no second AI, two had made a page with
+no tab when the session ended, and two did nothing.
+
 ## 2026-12-28, skill 1.3.1
 
 `npm run eval`, `claude-sonnet-5-6` at medium effort for the runs and the second AI, one run a case (Claude Code 2.1.358,

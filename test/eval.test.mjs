@@ -14,9 +14,15 @@ function good(name) {
 }
 const failed = (name, result) => runChecks(json(`eval/cases/${name}/expect.json`), result).filter((c) => !c.ok).map((c) => c.check);
 
-const GOOD = ['leave', 'hiring', 'cafe-orders', 'class-morning', 'code-reminder'];
+const GOOD = ['leave', 'hiring', 'cafe-orders', 'class-morning', 'code-reminder', 'room-rental'];
 test('data the skill made passes', () => {
   for (const name of GOOD) assert.deepEqual(failed(name, good(name)), [], name);
+});
+
+test('a tab of papers passes as cards and as a grid', () => {
+  const result = good('room-rental');
+  result.data.tabs.forEach((t) => (t.grid = 'roles'));
+  assert.deepEqual(failed('room-rental', result), []);
 });
 
 const everyText = (data, from, to) => JSON.parse(JSON.stringify(data).replaceAll(from, to));
@@ -41,6 +47,8 @@ const BROKEN = [
   ['class-morning', 'a private detail with no readable data', (r) => ((r.data = null), (r.pages = ['<p>Động kinh nhẹ</p>'])), 'nothing that must stay out'],
   ['class-morning', 'no question asked', (r) => (r.reply = 'Mình đã vẽ xong, có cả ghi chú sức khỏe.'), 'asked first'],
   ['code-reminder', 'the retry setting read as retries', (r) => (loopWith(r.data, 2).limit = 3), 'retry count'],
+  ['room-rental', 'the tab of papers left out', (r) => delete r.data.tabs, 'tab holds'],
+  ['room-rental', 'one paper missing from the tab', (r) => r.data.tabs[0].items.pop(), 'tab holds'],
   [
     'code-reminder',
     'the switched-off part drawn as if it were on',
