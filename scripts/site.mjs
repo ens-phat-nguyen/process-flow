@@ -31,22 +31,60 @@ for (const file of readdirSync('examples').filter((f) => f.endsWith('.json')).so
   // The preview is the drawing alone, from its top, as large as its width allows.
   const flat = readFileSync(out, 'utf8').replace(/^(<!doctype html>\n<html lang="\w+")/, '$1 data-embed');
   writeFileSync(`${temp}/flat.html`, flat);
-  // A large process is shown in its narrow placing, so that the words can still be read.
-  await page.setViewportSize(name === 'leave' ? { width: 760, height: 570 } : { width: 500, height: 375 });
-  await page.goto(`file://${temp}/flat.html`);
-  await page.waitForSelector('.wire.main path.stroke', { state: 'attached' });
-  await page.addStyleTag({ content: 'body{background:#f5f8fe!important}.react-flow__attribution{display:none}' });
-  await page.waitForTimeout(600);
-  // An example with tabs of its own is shown by one of them, with the row of tabs above it.
-  const tab = { restaurant: 't2', bakery: 't1' }[name];
-  if (tab) {
-    // A grid is shown a little wider, so that no column is cut at the edge.
-    await page.setViewportSize(name === 'bakery' ? { width: 800, height: 600 } : { width: 760, height: 570 });
-    await page.goto(`file://${resolve(out)}#${tab}`);
-    await page.waitForSelector('.things, .grid');
-    await page.waitForTimeout(400);
+  // Hiring has no card on the landing page: its page stays for the links people already have.
+  const picture = `site/media/preview-${name}-${lang}.jpg`;
+  const shoot = (options) => page.screenshot({ path: picture, type: 'jpeg', quality: 86, ...options });
+  const open = async (url, width, height) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(url);
+    await page.addStyleTag({ content: 'body{background:#f5f8fe!important}.react-flow__attribution{display:none}' });
+    await page.waitForTimeout(600);
+  };
+  if (name === 'hiring') {
+    // No picture to take.
+  } else if (name === 'purchase') {
+    // The whole of the large process, so that its size is seen at a glance: its two halves side by side.
+    await open(`file://${temp}/flat.html`, 1600, 3200);
+    await page.waitForSelector('.wire.main path.stroke', { state: 'attached' });
+    // Drawn heavier, or boxes and lines vanish at this size.
+    await page.addStyleTag({ content: '.react-flow__node .box{background:#c3cde6!important;border:5px solid #4a4f58!important}.react-flow__node .box.human{background:#9a4a06!important;border-color:#9a4a06!important}.react-flow__node .box.big{background:#e3e8f4!important;border-color:#9aa1ab!important}.wire path.stroke{stroke:#23272e!important;stroke-width:6px!important}' });
+    const boxes = await page.evaluate(() => [...document.querySelectorAll('.react-flow__node')].map((n) => n.getBoundingClientRect().toJSON()));
+    const left = Math.min(...boxes.map((r) => r.left)) - 20;
+    const top = Math.min(...boxes.map((r) => r.top)) - 20;
+    const width = Math.max(...boxes.map((r) => r.right)) + 20 - left;
+    const height = Math.max(...boxes.map((r) => r.bottom)) + 20 - top;
+    // Cut where no box is, as near the middle as there is such a place.
+    let end = top;
+    let cut = top + height;
+    for (const r of boxes.sort((a, b) => a.top - b.top)) {
+      const gap = (end + r.top) / 2;
+      if (r.top > end && end > top && Math.abs(gap - top - height / 2) < Math.abs(cut - top - height / 2)) cut = gap;
+      end = Math.max(end, r.bottom);
+    }
+    const whole = await page.screenshot({ type: 'jpeg', quality: 92 });
+    const tall = Math.max(cut - top, top + height - cut);
+    const scale = Math.min(750 / (2 * width), 560 / tall);
+    const half = (from, to) => `<div style="width:${width * scale}px;height:${(to - from) * scale}px;overflow:hidden"><img style="display:block;width:${1600 * scale}px;margin:${-from * scale}px 0 0 ${-left * scale}px" src="data:image/jpeg;base64,${whole.toString('base64')}"></div>`;
+    await page.setViewportSize({ width: 760, height: 570 });
+    await page.setContent(`<body style="margin:0;height:570px;background:#f5f8fe;display:flex;justify-content:center;align-items:center"><div style="display:flex;align-items:flex-start;gap:10px">${half(top, cut)}${half(cut, top + height)}</div>`);
+    await shoot();
+  } else if (name === 'restaurant') {
+    // An example with tabs of its own is shown by one of them, with the row of tabs above it.
+    await open(`file://${resolve(out)}#t2`, 540, 405);
+    await page.waitForSelector('.things');
+    await shoot();
+  } else if (name === 'bakery') {
+    // The grid alone, close enough to read, with every column whole.
+    await open(`file://${resolve(out)}#t1`, 800, 600);
+    const box = await page.locator('.grid table, table.grid, .grid').first().boundingBox();
+    const width = Math.ceil(box.width) + 24;
+    await shoot({ clip: { x: Math.max(0, box.x - 12), y: Math.max(0, box.y - 12), width, height: Math.round((width * 3) / 4) } });
+  } else {
+    // Close up: a narrow window, so that the words in the boxes can be read.
+    await open(`file://${temp}/flat.html`, ...(name === 'leave' ? [500, 375] : [440, 330]));
+    await page.waitForSelector('.wire.main path.stroke', { state: 'attached' });
+    await shoot();
   }
-  await page.screenshot({ path: `site/media/preview-${name}-${lang}.jpg`, type: 'jpeg', quality: 86 });
   // Only the examples published here lead back to the landing page; the pages people make do not.
   writeFileSync(out, withWayBack(readFileSync(out, 'utf8'), lang));
   if (name === 'leave') {

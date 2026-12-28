@@ -94,6 +94,18 @@
       more.hidden = true;
     });
 
+    // What was typed opens over the page. Without this script it still does, as a popover.
+    $$('.said-box').forEach((box) => {
+      if (!box.showModal) return;
+      const open = document.querySelector(`.read[popovertarget=${box.id}]`);
+      const shut = box.querySelector('.shut');
+      for (const el of [box, open, shut]) ['popover', 'popovertarget', 'popovertargetaction'].forEach((a) => el.removeAttribute(a));
+      open.addEventListener('click', () => box.showModal());
+      shut.addEventListener('click', () => box.close());
+      // A click beside the window closes it.
+      box.addEventListener('click', (e) => e.target === box && box.close());
+    });
+
     const tabs = $$('[role=tab]');
     const choose = (tab) =>
       tabs.forEach((t) => {
