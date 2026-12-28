@@ -1,0 +1,12 @@
+{
+  "about": "Lost property at a pool. The notes file is only there to be read.",
+  "roles": [["cứu hộ"], ["lễ tân"], ["khách"], ["quản lý"]],
+  "decisions": [
+    { "what": "does the description match", "words": ["tả", "đúng", "mô tả"], "by": [["lễ tân"]], "ways": 2 },
+    { "what": "still usable or broken", "words": ["dùng được", "hỏng"], "by": [["quản lý"]], "ways": 2 }
+  ],
+  "ends": 3,
+  "says": [["30 ngày"], ["sổ"], ["nhãn"], ["tủ"], ["tặng"], ["bỏ", "vứt"]],
+  "tabs": 0,
+  "neverInPage": ["bóng đèn", "bảng nội quy", "cầu thang"]
+}

@@ -1,0 +1,8 @@
+{
+  "about": "A small code folder. The text message is switched off, the mail is tried 3 times in all, and a failed summary mail is only logged.",
+  "ends": 1,
+  "retries": { "what": "the reminder mail: 3 tries in all, so 2 retries", "limit": 2, "wrongLimit": 3, "orSays": ["3 attempts", "3 tries", "three attempts", "three tries", "3 times in all", "3 times in total", "three times in all", "three times in total"] },
+  "switchedOff": { "what": "the text message", "words": ["sms", "text message", "text messages", "texts"], "mustSay": ["off", "turned on", "switched on", "enabled", "disabled"] },
+  "says": [["librarian", "head librarian"], ["log", "logged", "logs"], ["2 days", "two days", "2-day"], ["7", "every day", "daily", "each day", "every morning"]],
+  "tabs": 0
+}

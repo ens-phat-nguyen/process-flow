@@ -1,0 +1,259 @@
+{
+ "version": 1,
+ "lang": "vi",
+ "title": "Tuyển một nhân viên mới",
+ "summary": "Từ lúc một bộ phận thiếu người đến lúc người mới đi làm",
+ "roles": [
+  {
+   "id": "tbp",
+   "name": "Trưởng bộ phận"
+  },
+  {
+   "id": "ns",
+   "name": "Nhân sự"
+  },
+  {
+   "id": "uv",
+   "name": "Ứng viên"
+  },
+  {
+   "id": "it",
+   "name": "Bộ phận IT"
+  }
+ ],
+ "starts": [
+  {
+   "id": "thieu",
+   "name": "Một bộ phận thiếu người"
+  }
+ ],
+ "steps": [
+  {
+   "id": "mota",
+   "name": "Viết bản mô tả công việc",
+   "role": "tbp",
+   "stage": "Chuẩn bị",
+   "outputs": [
+    "Bản mô tả công việc"
+   ],
+   "rules": [
+    "Cần có mức lương dự kiến"
+   ]
+  },
+  {
+   "id": "dang",
+   "name": "Đăng tin tuyển dụng",
+   "role": "ns",
+   "stage": "Chuẩn bị",
+   "tools": [
+    "Trang tuyển dụng"
+   ],
+   "timeLimit": "2 ngày"
+  },
+  {
+   "id": "loc",
+   "name": "Lọc hồ sơ",
+   "role": "ns",
+   "stage": "Chọn hồ sơ",
+   "inputs": [
+    "Hồ sơ",
+    "Bản mô tả công việc"
+   ],
+   "outputs": [
+    "Danh sách ngắn"
+   ],
+   "rules": [
+    "Lọc theo bản mô tả công việc",
+    "Danh sách ngắn tối đa 10 người"
+   ]
+  },
+  {
+   "id": "goi",
+   "name": "Gọi điện từng ứng viên",
+   "role": "ns",
+   "stage": "Chọn hồ sơ",
+   "description": "Gọi mỗi người khoảng 15 phút để hỏi lương mong muốn và ngày đi làm được.",
+   "inputs": [
+    "Danh sách ngắn"
+   ],
+   "outputs": [
+    "Lương mong muốn và ngày đi làm được, ghi trong bảng ứng viên"
+   ],
+   "tools": [
+    "Điện thoại",
+    "Bảng ứng viên"
+   ]
+  },
+  {
+   "id": "lich",
+   "name": "Lên lịch phỏng vấn",
+   "role": "ns",
+   "stage": "Phỏng vấn",
+   "tools": [
+    "Lịch chung"
+   ]
+  },
+  {
+   "id": "pv",
+   "name": "Phỏng vấn ứng viên",
+   "role": "tbp",
+   "stage": "Phỏng vấn",
+   "inputs": [
+    "Hồ sơ",
+    "Bản mô tả công việc"
+   ],
+   "outputs": [
+    "Phiếu đánh giá"
+   ]
+  },
+  {
+   "id": "hop",
+   "name": "Họp đánh giá",
+   "role": [
+    "tbp",
+    "ns"
+   ],
+   "stage": "Phỏng vấn"
+  },
+  {
+   "id": "camon",
+   "name": "Gửi thư cảm ơn",
+   "role": "ns",
+   "stage": "Phỏng vấn"
+  },
+  {
+   "id": "moi",
+   "name": "Gửi thư mời nhận việc",
+   "role": "ns",
+   "stage": "Nhận việc",
+   "outputs": [
+    "Thư mời nhận việc"
+   ]
+  },
+  {
+   "id": "hd",
+   "name": "Chuẩn bị hợp đồng",
+   "role": "ns",
+   "stage": "Nhận việc",
+   "outputs": [
+    "Hợp đồng"
+   ]
+  },
+  {
+   "id": "may",
+   "name": "Chuẩn bị máy tính và tài khoản",
+   "role": "it",
+   "stage": "Nhận việc",
+   "outputs": [
+    "Máy tính",
+    "Tài khoản"
+   ],
+   "timeLimit": "Trước ngày đi làm"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "tuyen",
+   "name": "Có tuyển không?",
+   "decider": "tbp",
+   "stage": "Phỏng vấn",
+   "rules": [
+    "Điểm trung bình phải từ 3 trên 5"
+   ],
+   "outcomes": [
+    {
+     "label": "Tuyển",
+     "to": "moi"
+    },
+    {
+     "label": "Cần gặp thêm",
+     "to": "lich",
+     "loop": true,
+     "limit": 2
+    },
+    {
+     "label": "Không tuyển",
+     "to": "camon"
+    }
+   ]
+  },
+  {
+   "id": "nhan",
+   "name": "Ứng viên có nhận lời không?",
+   "decider": "uv",
+   "stage": "Nhận việc",
+   "timeLimit": "Trả lời trong 5 ngày",
+   "outcomes": [
+    {
+     "label": "Nhận lời",
+     "to": "hd"
+    },
+    {
+     "label": "Từ chối",
+     "to": "loc",
+     "loop": true
+    }
+   ]
+  }
+ ],
+ "ends": [
+  {
+   "id": "xong",
+   "name": "Người mới đi làm"
+  },
+  {
+   "id": "dung",
+   "name": "Dừng, không tuyển"
+  }
+ ],
+ "connections": [
+  {
+   "from": "thieu",
+   "to": "mota"
+  },
+  {
+   "from": "mota",
+   "to": "dang"
+  },
+  {
+   "from": "dang",
+   "to": "loc"
+  },
+  {
+   "from": "loc",
+   "to": "goi"
+  },
+  {
+   "from": "goi",
+   "to": "lich"
+  },
+  {
+   "from": "lich",
+   "to": "pv"
+  },
+  {
+   "from": "pv",
+   "to": "hop"
+  },
+  {
+   "from": "hop",
+   "to": "tuyen"
+  },
+  {
+   "from": "camon",
+   "to": "dung"
+  },
+  {
+   "from": "moi",
+   "to": "nhan"
+  },
+  {
+   "from": "hd",
+   "to": "may"
+  },
+  {
+   "from": "may",
+   "to": "xong"
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+  "about": "Buying equipment. Long process with many decisions and ways back.",
+  "roles": [["nhân viên đề xuất", "người đề xuất", "nhân viên"], ["thủ kho"], ["mua hàng"], ["trưởng bộ phận", "trưởng phòng"], ["kế toán trưởng"], ["giám đốc"], ["pháp lý", "pháp chế"], ["IT", "công nghệ thông tin"], ["kế toán"], ["nhà cung cấp"]],
+  "decisions": [
+    { "what": "is it in the store", "words": ["kho", "tồn kho"], "by": [["thủ kho"]], "ways": 2 },
+    { "what": "department head approves", "words": ["duyệt", "đồng ý", "bổ sung"], "by": [["trưởng bộ phận", "trưởng phòng"]], "ways": 3 },
+    { "what": "chief accountant checks the budget", "words": ["ngân sách"], "by": [["kế toán trưởng"]], "ways": 3 },
+    { "what": "50 million or more", "words": ["50 triệu", "giá trị"], "ways": 2 },
+    { "what": "director approves", "words": ["duyệt", "đồng ý", "nhà cung cấp khác"], "by": [["giám đốc"]], "ways": 3 },
+    { "what": "IT: are the goods good", "words": ["đạt", "chất lượng"], "by": [["IT", "công nghệ thông tin"]], "ways": 2 },
+    { "what": "is the invoice right", "words": ["hoá đơn", "hóa đơn"], "ways": 2 }
+  ],
+  "ends": 4,
+  "endsSay": [["cấp từ kho"], ["không mua"], ["huỷ đơn", "hủy đơn"], ["mua xong"]],
+  "loops": [
+    { "what": "add to the request, at most 2 times", "words": ["bổ sung", "đề xuất"], "limit": 2 },
+    { "what": "exchange the goods, at most 2 times", "words": ["đổi", "giao lại"], "limit": 2 },
+    { "what": "price too high, back to quotes", "words": ["báo giá", "giá quá cao"] },
+    { "what": "director wants another supplier", "words": ["nhà cung cấp"] },
+    { "what": "wrong invoice, check again", "words": ["hoá đơn", "hóa đơn"] }
+  ],
+  "says": [["3 báo giá", "ba báo giá", "3 bảng báo giá"], ["5 ngày"], ["1 ngày"], ["2 ngày"], ["50 triệu"], ["30%", "30 %"], ["70%", "70 %"], ["10 ngày"], ["so sánh"], ["biên bản bàn giao"], ["mã tài sản"]],
+  "tabs": 0
+}

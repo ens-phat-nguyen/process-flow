@@ -11,7 +11,8 @@
     "zip:check": "node scripts/zip.mjs --check",
     "serve": "node scripts/serve.mjs",
     "typecheck": "tsc",
-    "test": "node --test test/tool.test.mjs",
+    "test": "node --test test/tool.test.mjs test/eval.test.mjs",
+    "eval": "node eval/run.mjs",
     "test:browser": "node test/browser.mjs",
     "test:site": "node test/site.mjs"
   },

@@ -1,0 +1,15 @@
+{
+  "about": "Hiring one person. Three ways at one decision and two ways back.",
+  "roles": [["trưởng bộ phận", "trưởng phòng"], ["nhân sự"], ["ứng viên"], ["IT", "công nghệ thông tin"]],
+  "decisions": [
+    { "what": "hire, meet again or not", "words": ["tuyển", "không tuyển"], "by": [["trưởng bộ phận", "trưởng phòng"]], "ways": 3 },
+    { "what": "the candidate accepts or not", "words": ["nhận lời", "nhận việc", "đồng ý"], "by": [["ứng viên"]], "ways": 2 }
+  ],
+  "ends": 2,
+  "loops": [
+    { "what": "meet again, at most 2 times", "words": ["phỏng vấn", "gặp thêm"], "limit": 2 },
+    { "what": "candidate says no, back to choosing applications", "words": ["lọc", "hồ sơ"] }
+  ],
+  "says": [["mức lương", "lương"], ["2 ngày", "hai ngày"], ["10 người", "10 ứng viên", "tối đa 10"], ["15 phút"], ["5 ngày", "năm ngày"], ["3 trên 5", "3/5", "từ 3 điểm", "từ 3"], ["cảm ơn"], ["bảng ứng viên"], ["hợp đồng"], ["máy tính"], ["phiếu đánh giá"]],
+  "tabs": 0
+}

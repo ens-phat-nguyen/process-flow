@@ -1,0 +1,129 @@
+{
+ "version": 1,
+ "lang": "vi",
+ "title": "Xin nghỉ phép",
+ "summary": "Từ lúc nhân viên cần nghỉ đến lúc nghỉ phép hoặc bị từ chối",
+ "roles": [
+  {
+   "id": "nv",
+   "name": "Nhân viên"
+  },
+  {
+   "id": "tn",
+   "name": "Trưởng nhóm"
+  },
+  {
+   "id": "ns",
+   "name": "Nhân sự"
+  }
+ ],
+ "starts": [
+  {
+   "id": "can",
+   "name": "Nhân viên cần nghỉ"
+  }
+ ],
+ "steps": [
+  {
+   "id": "don",
+   "name": "Điền đơn xin nghỉ",
+   "role": "nv",
+   "inputs": [
+    "Ngày nghỉ",
+    "Lý do"
+   ],
+   "outputs": [
+    "Đơn xin nghỉ"
+   ],
+   "tools": [
+    "Trang nội bộ"
+   ],
+   "timeLimit": "Gửi trước ít nhất 3 ngày"
+  },
+  {
+   "id": "ghi",
+   "name": "Ghi ngày nghỉ vào bảng chấm công",
+   "role": "ns",
+   "tools": [
+    "Bảng chấm công"
+   ]
+  },
+  {
+   "id": "bangiao",
+   "name": "Bàn giao việc cho người thay",
+   "role": "nv",
+   "description": "Bàn giao việc đang làm cho người thay",
+   "outputs": [
+    "Ghi chú bàn giao"
+   ]
+  },
+  {
+   "id": "nghi",
+   "name": "Nghỉ phép",
+   "role": "nv"
+  },
+  {
+   "id": "baolydo",
+   "name": "Báo lý do cho nhân viên",
+   "role": "tn"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "duyet",
+   "name": "Có cho nghỉ không?",
+   "decider": "tn",
+   "description": "Trưởng nhóm xem lịch của nhóm rồi quyết định",
+   "inputs": [
+    "Đơn xin nghỉ",
+    "Lịch của nhóm"
+   ],
+   "outcomes": [
+    {
+     "label": "Đồng ý",
+     "to": "ghi"
+    },
+    {
+     "label": "Không đồng ý",
+     "to": "baolydo"
+    }
+   ]
+  }
+ ],
+ "ends": [
+  {
+   "id": "xong",
+   "name": "Đã nghỉ phép"
+  },
+  {
+   "id": "dung",
+   "name": "Quy trình dừng"
+  }
+ ],
+ "connections": [
+  {
+   "from": "can",
+   "to": "don"
+  },
+  {
+   "from": "don",
+   "to": "duyet"
+  },
+  {
+   "from": "ghi",
+   "to": "bangiao"
+  },
+  {
+   "from": "bangiao",
+   "to": "nghi"
+  },
+  {
+   "from": "nghi",
+   "to": "xong"
+  },
+  {
+   "from": "baolydo",
+   "to": "dung"
+  }
+ ]
+}

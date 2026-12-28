@@ -49,6 +49,7 @@ nghỉ phép của nhóm. Thiếu gì thì hỏi mình." Hướng dẫn từng b
 | `skill/` | The skill: `SKILL.md`, the two tools and the page template |
 | `src/` | The diagram page. `layout.ts` places the boxes, `route.ts` draws the side lines, `text.ts` holds its words |
 | `test/` | Tests of the tools, of the finished pages and of the landing page |
+| `eval/` | Cases that measure what an AI makes with the skill |
 | `examples/` | The data of the example processes |
 | `site/` | The landing page, served as it is, and the zip it links to |
 
@@ -65,6 +66,8 @@ npm run test:browser   # finished pages from disk, offline, in three engines
 npm run test:site      # the landing page under /process-flow/; SHOTS=<folder> keeps pictures
 npm run serve          # http://localhost:8080/process-flow/
 ```
+
+Before a release, `npm run eval` checks how well an AI does the job with the skill: see [eval/README.md](eval/README.md).
 
 After changing `src/`, run `npm run build` and then `npm run site`. `skill/scripts/flow.mjs` and `flow.py` are the
 same tool twice: change both, then run `npm test`.

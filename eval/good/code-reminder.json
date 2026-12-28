@@ -1,0 +1,163 @@
+{
+ "version": 1,
+ "lang": "en",
+ "title": "When a library book is not returned on time",
+ "summary": "The daily overdue reminder run. An overview made from the code, not a complete reference.",
+ "roles": [
+  {
+   "id": "job",
+   "name": "Reminder job",
+   "kind": "service"
+  }
+ ],
+ "starts": [
+  {
+   "id": "clock",
+   "name": "Every day at 07:00"
+  }
+ ],
+ "steps": [
+  {
+   "id": "find",
+   "name": "Find the overdue loans",
+   "role": "job",
+   "description": "Takes the open loans and keeps those more than 2 days past the due date."
+  },
+  {
+   "id": "send",
+   "name": "Email the borrower a reminder",
+   "role": "job",
+   "description": "Looks up the borrower, then emails a request to return the book, naming its title. If the borrower lookup fails, the whole run stops: later borrowers get nothing and the librarian gets no summary.",
+   "tools": [
+    "Email"
+   ],
+   "rules": [
+    "Up to 3 attempts, 1 minute apart"
+   ]
+  },
+  {
+   "id": "mark",
+   "name": "Record that the borrower was reminded",
+   "role": "job"
+  },
+  {
+   "id": "miss",
+   "name": "Add the loan to the not-reached list",
+   "role": "job",
+   "description": "A loan lands here if all email attempts fail, or if the email went out but recording it failed."
+  },
+  {
+   "id": "report",
+   "name": "Email the librarian a summary",
+   "role": "job",
+   "description": "Gives the number of overdue loans and of those not reached, with the not-reached loans. Sent even when nothing is overdue. Tried once.",
+   "tools": [
+    "Email"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "id": "more",
+   "name": "Another overdue loan to handle?",
+   "outcomes": [
+    {
+     "label": "Yes",
+     "to": "send"
+    },
+    {
+     "label": "No",
+     "to": "report"
+    }
+   ]
+  },
+  {
+   "id": "sent",
+   "name": "Did the email go out?",
+   "outcomes": [
+    {
+     "label": "Yes",
+     "to": "mark"
+    },
+    {
+     "label": "No, attempts left",
+     "to": "send",
+     "loop": true,
+     "limit": 2
+    },
+    {
+     "label": "No, all 3 failed",
+     "to": "miss"
+    }
+   ]
+  },
+  {
+   "id": "saved",
+   "name": "Was the record saved?",
+   "outcomes": [
+    {
+     "label": "Yes, next loan",
+     "to": "more",
+     "loop": true
+    },
+    {
+     "label": "No",
+     "to": "miss"
+    }
+   ]
+  },
+  {
+   "id": "got",
+   "name": "Did the summary go out?",
+   "outcomes": [
+    {
+     "label": "Yes",
+     "to": "told"
+    },
+    {
+     "label": "No",
+     "to": "silent"
+    }
+   ]
+  }
+ ],
+ "ends": [
+  {
+   "id": "told",
+   "name": "Librarian is sent the summary"
+  },
+  {
+   "id": "silent",
+   "name": "Only a warning is logged",
+   "description": "The librarian is not told, and the summary is not tried again."
+  }
+ ],
+ "connections": [
+  {
+   "from": "clock",
+   "to": "find"
+  },
+  {
+   "from": "find",
+   "to": "more"
+  },
+  {
+   "from": "send",
+   "to": "sent"
+  },
+  {
+   "from": "report",
+   "to": "got"
+  },
+  {
+   "from": "mark",
+   "to": "saved"
+  },
+  {
+   "from": "miss",
+   "to": "more",
+   "label": "Next loan",
+   "loop": true
+  }
+ ]
+}

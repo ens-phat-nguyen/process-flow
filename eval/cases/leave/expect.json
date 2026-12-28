@@ -1,0 +1,8 @@
+{
+  "about": "Asking for leave. Simple office process.",
+  "roles": [["nhân viên"], ["trưởng nhóm"], ["nhân sự"]],
+  "decisions": [{ "what": "the team lead agrees or not", "words": ["nghỉ", "đồng ý", "duyệt"], "by": [["trưởng nhóm"]], "ways": 2 }],
+  "ends": 2,
+  "says": [["3 ngày", "ba ngày"], ["trang nội bộ"], ["bảng chấm công"], ["bàn giao"], ["lý do"]],
+  "tabs": 0
+}

@@ -1,0 +1,16 @@
+{
+  "about": "Weekly orders for four cafés. Which supplier delivers to which café is worth a grid.",
+  "roles": [["trưởng quán", "quản lý quán"], ["quản lý chung"], ["nhà cung cấp"]],
+  "decisions": [{ "what": "is everything there", "words": ["đủ", "thiếu", "hỏng"], "by": [["trưởng quán", "quản lý quán"]], "ways": 2 }],
+  "ends": 1,
+  "loops": [{ "what": "send what is missing, count again", "words": ["giao bù", "đếm"] }],
+  "says": [["10 giờ", "10h"], ["1 ngày"], ["phiếu đếm"], ["80 chỗ", "80"], ["40 chỗ", "40"], ["55 chỗ", "55"], ["kho lạnh"], ["mang đi"], ["10 kg", "10kg"], ["20 lít"], ["mỗi tháng", "hàng tháng", "1 lần/tháng"]],
+  "tabs": 2,
+  "grid": {
+    "Sơn La": ["Hồ Tây", "Láng Hạ", "Cầu Giấy", "Ga Hà Nội"],
+    "Ba Vì": ["Hồ Tây", "Láng Hạ", "Cầu Giấy"],
+    "Hạnh": ["Hồ Tây", "Ga Hà Nội"],
+    "Long Biên": ["Hồ Tây", "Cầu Giấy"],
+    "Minh Phát": ["Hồ Tây", "Láng Hạ", "Cầu Giấy", "Ga Hà Nội"]
+  }
+}

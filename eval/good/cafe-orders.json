@@ -1,0 +1,324 @@
+{
+ "version": 1,
+ "lang": "vi",
+ "title": "Đặt hàng hằng tuần cho bốn quán cà phê",
+ "summary": "Từ lúc đếm kho tối chủ nhật đến lúc hàng được ký nhận và cất vào kho",
+ "roles": [
+  {
+   "id": "tq",
+   "name": "Trưởng quán"
+  },
+  {
+   "id": "ql",
+   "name": "Quản lý chung"
+  },
+  {
+   "id": "ncc",
+   "name": "Nhà cung cấp"
+  }
+ ],
+ "starts": [
+  {
+   "id": "cn",
+   "name": "Tối chủ nhật"
+  }
+ ],
+ "steps": [
+  {
+   "id": "dem",
+   "name": "Đếm hàng còn trong kho",
+   "role": "tq",
+   "stage": "Đếm kho và đặt hàng",
+   "outputs": [
+    "Phiếu đếm"
+   ],
+   "timeLimit": "Tối chủ nhật"
+  },
+  {
+   "id": "tinh",
+   "name": "Gom phiếu, tính số cần đặt",
+   "role": "ql",
+   "stage": "Đếm kho và đặt hàng",
+   "description": "Gom phiếu của cả bốn quán",
+   "inputs": [
+    "Phiếu đếm của bốn quán"
+   ],
+   "outputs": [
+    "Số cần đặt"
+   ],
+   "timeLimit": "Sáng thứ hai"
+  },
+  {
+   "id": "gui",
+   "name": "Gửi đơn cho từng nhà cung cấp",
+   "role": "ql",
+   "stage": "Đếm kho và đặt hàng",
+   "inputs": [
+    "Số cần đặt"
+   ],
+   "outputs": [
+    "Đơn đặt hàng"
+   ],
+   "timeLimit": "Trước 10 giờ thứ hai"
+  },
+  {
+   "id": "giao",
+   "name": "Giao hàng thẳng đến quán",
+   "role": "ncc",
+   "stage": "Giao và nhận hàng",
+   "timeLimit": "Trong ngày thứ ba"
+  },
+  {
+   "id": "so",
+   "name": "Đếm hàng nhận, so với đơn",
+   "role": "tq",
+   "stage": "Giao và nhận hàng",
+   "inputs": [
+    "Hàng được giao",
+    "Đơn đặt hàng"
+   ]
+  },
+  {
+   "id": "cat",
+   "name": "Ký nhận và cất vào kho",
+   "role": "tq",
+   "stage": "Giao và nhận hàng"
+  },
+  {
+   "id": "anh",
+   "name": "Chụp ảnh gửi quản lý chung",
+   "role": "tq",
+   "stage": "Giao và nhận hàng",
+   "outputs": [
+    "Ảnh hàng thiếu hoặc hỏng"
+   ]
+  },
+  {
+   "id": "bu",
+   "name": "Gọi nhà cung cấp giao bù",
+   "role": "ql",
+   "stage": "Giao và nhận hàng",
+   "inputs": [
+    "Ảnh hàng thiếu hoặc hỏng"
+   ],
+   "rules": [
+    "Nhà cung cấp giao bù trong 1 ngày"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "id": "du",
+   "name": "Hàng có đủ không?",
+   "decider": "tq",
+   "stage": "Giao và nhận hàng",
+   "outcomes": [
+    {
+     "label": "Đủ",
+     "to": "cat"
+    },
+    {
+     "label": "Thiếu hoặc hỏng",
+     "to": "anh"
+    }
+   ]
+  }
+ ],
+ "ends": [
+  {
+   "id": "xong",
+   "name": "Hàng đã vào kho"
+  }
+ ],
+ "connections": [
+  {
+   "from": "cn",
+   "to": "dem"
+  },
+  {
+   "from": "dem",
+   "to": "tinh"
+  },
+  {
+   "from": "tinh",
+   "to": "gui"
+  },
+  {
+   "from": "gui",
+   "to": "giao"
+  },
+  {
+   "from": "giao",
+   "to": "so"
+  },
+  {
+   "from": "so",
+   "to": "du"
+  },
+  {
+   "from": "cat",
+   "to": "xong"
+  },
+  {
+   "from": "anh",
+   "to": "bu"
+  },
+  {
+   "from": "bu",
+   "to": "so",
+   "label": "Đếm lại",
+   "loop": true
+  }
+ ],
+ "tabs": [
+  {
+   "id": "nhacc",
+   "name": "Nhà cung cấp",
+   "question": "Ai giao hàng cho quán nào?",
+   "icon": "truck",
+   "grid": "quan",
+   "items": [
+    {
+     "id": "sonla",
+     "name": "Cà phê hạt Sơn La",
+     "facts": [
+      {
+       "label": "Tối thiểu",
+       "text": "10 kg một lần"
+      }
+     ],
+     "links": [
+      "q-ht",
+      "q-lh",
+      "q-cg",
+      "q-ga",
+      "gui",
+      "giao"
+     ]
+    },
+    {
+     "id": "bavi",
+     "name": "Sữa Ba Vì",
+     "facts": [
+      {
+       "label": "Tối thiểu",
+       "text": "20 lít"
+      }
+     ],
+     "links": [
+      "q-ht",
+      "q-lh",
+      "q-cg",
+      "gui",
+      "giao"
+     ]
+    },
+    {
+     "id": "hanh",
+     "name": "Bánh cô Hạnh",
+     "facts": [
+      {
+       "label": "Đặt trước",
+       "text": "1 ngày"
+      }
+     ],
+     "links": [
+      "q-ht",
+      "q-ga",
+      "gui",
+      "giao"
+     ]
+    },
+    {
+     "id": "longbien",
+     "name": "Trái cây Long Biên",
+     "links": [
+      "q-ht",
+      "q-cg",
+      "gui",
+      "giao"
+     ]
+    },
+    {
+     "id": "minhphat",
+     "name": "Ly giấy Minh Phát",
+     "facts": [
+      {
+       "label": "Giao",
+       "text": "Mỗi tháng một lần"
+      }
+     ],
+     "links": [
+      "q-ht",
+      "q-lh",
+      "q-cg",
+      "q-ga",
+      "gui",
+      "giao"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "quan",
+   "name": "Bốn quán",
+   "question": "Mỗi quán thế nào?",
+   "icon": "place",
+   "items": [
+    {
+     "id": "q-ht",
+     "name": "Hồ Tây",
+     "facts": [
+      {
+       "label": "Chỗ ngồi",
+       "text": "80"
+      },
+      {
+       "label": "Kho lạnh",
+       "text": "Có"
+      }
+     ]
+    },
+    {
+     "id": "q-lh",
+     "name": "Láng Hạ",
+     "facts": [
+      {
+       "label": "Chỗ ngồi",
+       "text": "40"
+      },
+      {
+       "label": "Kho lạnh",
+       "text": "Không"
+      }
+     ]
+    },
+    {
+     "id": "q-cg",
+     "name": "Cầu Giấy",
+     "facts": [
+      {
+       "label": "Chỗ ngồi",
+       "text": "55"
+      },
+      {
+       "label": "Kho lạnh",
+       "text": "Có"
+      }
+     ]
+    },
+    {
+     "id": "q-ga",
+     "name": "Ga Hà Nội",
+     "description": "Quầy mang đi",
+     "facts": [
+      {
+       "label": "Chỗ ngồi",
+       "text": "Không có"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

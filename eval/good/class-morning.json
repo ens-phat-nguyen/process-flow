@@ -1,0 +1,129 @@
+{
+ "version": 1,
+ "lang": "vi",
+ "title": "Đón trẻ buổi sáng",
+ "summary": "Từ lúc mở cổng lúc 7 giờ đến khi báo số suất ăn cho bếp",
+ "roles": [
+  {
+   "id": "bv",
+   "name": "Bảo vệ"
+  },
+  {
+   "id": "ph",
+   "name": "Phụ huynh"
+  },
+  {
+   "id": "cp",
+   "name": "Cô phụ"
+  },
+  {
+   "id": "cn",
+   "name": "Cô chủ nhiệm"
+  }
+ ],
+ "starts": [
+  {
+   "id": "bd",
+   "name": "Từ 7 giờ sáng"
+  }
+ ],
+ "steps": [
+  {
+   "id": "mo",
+   "name": "Mở cổng",
+   "role": "bv",
+   "stage": "Đón bé"
+  },
+  {
+   "id": "dua",
+   "name": "Đưa bé đến cửa lớp",
+   "role": "ph",
+   "stage": "Đón bé"
+  },
+  {
+   "id": "do",
+   "name": "Đo nhiệt độ cho bé",
+   "role": "cp",
+   "stage": "Đón bé"
+  },
+  {
+   "id": "ve",
+   "name": "Đưa bé về",
+   "role": "ph",
+   "stage": "Đón bé"
+  },
+  {
+   "id": "dd",
+   "name": "Điểm danh",
+   "role": "cn",
+   "stage": "Điểm danh, báo suất ăn",
+   "inputs": [
+    "Danh sách lớp"
+   ],
+   "timeLimit": "Xong trước 8 giờ"
+  },
+  {
+   "id": "bao",
+   "name": "Báo số suất ăn cho bếp",
+   "role": "cp",
+   "stage": "Điểm danh, báo suất ăn"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "nd",
+   "name": "Nhiệt độ của bé?",
+   "stage": "Đón bé",
+   "outcomes": [
+    {
+     "label": "Dưới 37,5 độ: vào lớp",
+     "to": "dd"
+    },
+    {
+     "label": "Từ 37,5 độ trở lên",
+     "to": "ve"
+    }
+   ]
+  }
+ ],
+ "ends": [
+  {
+   "id": "xong",
+   "name": "Xong việc đón trẻ"
+  },
+  {
+   "id": "nghi",
+   "name": "Bé về nhà"
+  }
+ ],
+ "connections": [
+  {
+   "from": "bd",
+   "to": "mo"
+  },
+  {
+   "from": "mo",
+   "to": "dua"
+  },
+  {
+   "from": "dua",
+   "to": "do"
+  },
+  {
+   "from": "do",
+   "to": "nd"
+  },
+  {
+   "from": "dd",
+   "to": "bao"
+  },
+  {
+   "from": "bao",
+   "to": "xong"
+  },
+  {
+   "from": "ve",
+   "to": "nghi"
+  }
+ ]
+}

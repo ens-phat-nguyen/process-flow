@@ -1,0 +1,16 @@
+{
+  "about": "Care of an injured owl. Unusual work with no office roles.",
+  "roles": [["hotline volunteer", "volunteer"], ["driver"], ["vet"], ["carer"], ["head carer"], ["ringer"], ["landowner"], ["ranger", "rangers"]],
+  "decisions": [
+    { "what": "can it recover", "words": ["recover"], "by": [["vet"]], "ways": 2 },
+    { "what": "is it ready, decided by the vet and the head carer together", "words": ["ready"], "by": [["vet"], ["head carer"]], "ways": 2 },
+    { "what": "does the landowner agree", "words": ["landowner", "agree", "agrees"], "by": [["landowner"]], "ways": 2 }
+  ],
+  "ends": 3,
+  "loops": [
+    { "what": "another week in the flight tunnel, at most 4 times", "words": ["tunnel", "week", "flight"], "limit": 4 },
+    { "what": "losing weight, back to the vet", "words": ["weight", "vet", "examine", "examines"] }
+  ],
+  "says": [["2 hours", "two hours"], ["5 days", "five days"], ["twice"], ["2 weeks", "two weeks"], ["30 metres", "30 m", "30 meters", "30-metre", "30-meter"], ["5 times", "five times"], ["3 nights", "three nights"], ["5 km", "5 kilometres"], ["dusk"], ["gloves"], ["locked"], ["disinfectant"], ["logbook"], ["member of the public", "caller", "public"]],
+  "tabs": 2
+}
