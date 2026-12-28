@@ -43,31 +43,14 @@ for (const file of readdirSync('examples').filter((f) => f.endsWith('.json')).so
   if (name === 'hiring') {
     // No picture to take.
   } else if (name === 'purchase') {
-    // The whole of the large process, so that its size is seen at a glance: its two halves side by side.
-    await open(`file://${temp}/flat.html`, 1600, 3200);
+    // A large process is shown by its approvals, in the narrow placing, so that the words can still be read.
+    await open(`file://${temp}/flat.html`, 500, 2600);
     await page.waitForSelector('.wire.main path.stroke', { state: 'attached' });
-    // Drawn heavier, or boxes and lines vanish at this size.
-    await page.addStyleTag({ content: '.react-flow__node .box{background:#c3cde6!important;border:5px solid #4a4f58!important}.react-flow__node .box.human{background:#9a4a06!important;border-color:#9a4a06!important}.react-flow__node .box.big{background:#e3e8f4!important;border-color:#9aa1ab!important}.wire path.stroke{stroke:#23272e!important;stroke-width:6px!important}' });
-    const boxes = await page.evaluate(() => [...document.querySelectorAll('.react-flow__node')].map((n) => n.getBoundingClientRect().toJSON()));
-    const left = Math.min(...boxes.map((r) => r.left)) - 20;
-    const top = Math.min(...boxes.map((r) => r.top)) - 20;
-    const width = Math.max(...boxes.map((r) => r.right)) + 20 - left;
-    const height = Math.max(...boxes.map((r) => r.bottom)) + 20 - top;
-    // Cut where no box is, as near the middle as there is such a place.
-    let end = top;
-    let cut = top + height;
-    for (const r of boxes.sort((a, b) => a.top - b.top)) {
-      const gap = (end + r.top) / 2;
-      if (r.top > end && end > top && Math.abs(gap - top - height / 2) < Math.abs(cut - top - height / 2)) cut = gap;
-      end = Math.max(end, r.bottom);
-    }
-    const whole = await page.screenshot({ type: 'jpeg', quality: 92 });
-    const tall = Math.max(cut - top, top + height - cut);
-    const scale = Math.min(750 / (2 * width), 560 / tall);
-    const half = (from, to) => `<div style="width:${width * scale}px;height:${(to - from) * scale}px;overflow:hidden"><img style="display:block;width:${1600 * scale}px;margin:${-from * scale}px 0 0 ${-left * scale}px" src="data:image/jpeg;base64,${whole.toString('base64')}"></div>`;
-    await page.setViewportSize({ width: 760, height: 570 });
-    await page.setContent(`<body style="margin:0;height:570px;background:#f5f8fe;display:flex;justify-content:center;align-items:center"><div style="display:flex;align-items:flex-start;gap:10px">${half(top, cut)}${half(cut, top + height)}</div>`);
-    await shoot();
+    const decisions = page.locator('.react-flow__node:has(.box.human)');
+    const [first, second] = [await decisions.nth(1).boundingBox(), await decisions.nth(2).boundingBox()];
+    const height = second.y + second.height - first.y + 24;
+    const width = (height * 4) / 3;
+    await shoot({ clip: { x: first.x + first.width / 2 - width / 2, y: first.y - 16, width, height } });
   } else if (name === 'restaurant') {
     // An example with tabs of its own is shown by one of them, with the row of tabs above it.
     await open(`file://${resolve(out)}#t2`, 540, 405);
