@@ -2,7 +2,7 @@
 
 ## 1.3.1 (2026-12-28)
 
-- Bản vẽ việc phần mềm làm cẩn thận hơn: tính năng mặc định đang tắt không được vẽ như chuyện bình thường, chỉ vẽ thử lại khi phần mềm thật sự thử lại, và trang cho biết đây là bản tổng quan, không phải tài liệu tham chiếu đầy đủ.
+- Bản vẽ việc phần mềm làm nay cho thấy chuyện gì xảy ra khi bước cuối bị lỗi, và cho biết đây là bản tổng quan, không phải tài liệu tham chiếu đầy đủ.
 
 ## 1.3.0 (2026-12-25)
 

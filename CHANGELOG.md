@@ -2,7 +2,7 @@
 
 ## 1.3.1 (2026-12-28)
 
-- Drawings of what software does are more careful: features that are off unless turned on are not shown as normal, a retry is shown only when the software really tries again, and the page says it is an overview, not a complete reference.
+- Drawings of what software does now show what happens when the last step fails, and say that they are an overview, not a complete reference.
 
 ## 1.3.0 (2026-12-25)
 
