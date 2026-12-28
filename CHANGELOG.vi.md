@@ -1,5 +1,9 @@
 # Có gì thay đổi
 
+## 1.3.1 (2026-12-28)
+
+- Bản vẽ việc phần mềm làm cẩn thận hơn: tính năng mặc định đang tắt không được vẽ như chuyện bình thường, chỉ vẽ thử lại khi phần mềm thật sự thử lại, và trang cho biết đây là bản tổng quan, không phải tài liệu tham chiếu đầy đủ.
+
 ## 1.3.0 (2026-12-25)
 
 - Một trang có thể trình bày dạng bảng ô: các thứ xếp dọc, những gì chúng liên quan xếp ngang, chẳng hạn ai vận hành được máy nào. Bảng chỉ hiện khi có ích, hoặc khi bạn yêu cầu.

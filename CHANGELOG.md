@@ -1,5 +1,9 @@
 # What changed
 
+## 1.3.1 (2026-12-28)
+
+- Drawings of what software does are more careful: features that are off unless turned on are not shown as normal, a retry is shown only when the software really tries again, and the page says it is an overview, not a complete reference.
+
 ## 1.3.0 (2026-12-25)
 
 - A page can show a grid: things down the side, what they are linked to across the top, such as who can run which machine. It appears only when it helps, or when you ask.

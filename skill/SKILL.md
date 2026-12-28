@@ -2,7 +2,7 @@
 name: process-flow
 description: Turns a process into one HTML page with a flow diagram that people only view. Use when someone wants to draw, map, document or change a process, workflow, procedure or approval flow in their work (for example leave requests, hiring, purchasing, handling complaints), from a conversation, from notes or a document, or from a page made earlier. Also system flows ("what happens when a user logs in", "map this API flow", "draw this service from its code"). Cũng dùng khi người dùng muốn vẽ, mô tả hoặc sửa quy trình, luồng công việc, sơ đồ phê duyệt.
 metadata:
-  version: "1.3.0"
+  version: "1.3.1"
 ---
 
 # Draw a process
