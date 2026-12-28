@@ -3,4 +3,5 @@ test/out/
 __pycache__/
 .DS_Store
 test/cases/*.json
+!test/cases/files-shop.json
 eval/results/

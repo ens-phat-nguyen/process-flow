@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "lang": "en",
+  "title": "Opening and closing the shop",
+  "roles": [{ "id": "open", "name": "Opener" }, { "id": "owner", "name": "Owner" }],
+  "starts": [{ "id": "s", "name": "Morning" }],
+  "steps": [
+    { "id": "a", "name": "Open the shop", "role": "open", "files": ["files/open/checklist.md"] },
+    { "id": "b", "name": "Close the shop", "role": "open", "mayAsk": "Ask the owner", "files": ["files/close/notes.txt", "files/open/checklist.md"] }
+  ],
+  "ends": [{ "id": "e", "name": "Locked up" }],
+  "connections": [{ "from": "s", "to": "a" }, { "from": "a", "to": "b" }, { "from": "b", "to": "e" }],
+  "tabs": [
+    {
+      "id": "papers",
+      "name": "Papers",
+      "question": "Which papers do we use?",
+      "icon": "folder",
+      "items": [{ "id": "list", "name": "Opening checklist", "links": ["a"], "files": ["files/open/checklist.md"] }]
+    }
+  ]
+}
